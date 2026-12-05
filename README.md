@@ -125,8 +125,12 @@ Diagramme: Jede Serie kann ihren eigenen Stil haben (`"style"`: `line`, `step`, 
 `"axis": "right"` auf eine zweite y-Achse rechts gelegt werden. Grenzen und Einheit: `ymin`/`ymax`/`unit` (links),
 `y2min`/`y2max`/`unit2` (rechts).
 
-Diagramme auf dem Kindle: Die Legende bricht bei langen Namen automatisch in mehrere Zeilen um
-(`"legend"`: `top`, `bottom`, `inside` oder `none`), Flächen werden im E-Ink-Modus nur hellgrau hinterlegt, und
+Legende (`"legend"`): Standard ist `compact` wie in FHEM, die Namen stehen klein in Serienfarbe oben links im
+Diagramm (auf E-Ink schwarz mit kurzem Linienmuster). `title` zeichnet den Titel des Widgets ins Bild und setzt die
+Legende rechts daneben in dieselbe Zeile. Außerdem gibt es `top`, `bottom` (eigene Zeile über/unter dem Diagramm,
+bricht bei langen Namen in mehrere Zeilen um), `inside` (mit Rahmen, freie Stelle) und `none`.
+
+Diagramme auf dem Kindle: Flächen werden im E-Ink-Modus nur hellgrau hinterlegt, und
 `"font_size"` stellt die Schrift im Diagramm ein. Das Bild wird in der tatsächlichen Breite der Karte gerendert.
 
 ### Größen und Symbole

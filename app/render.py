@@ -147,12 +147,56 @@ def _style_axis(ax, c, theme, side, fs):
     ax.tick_params(colors=c["fg"] if theme == "eink" else c["muted"], labelsize=fs, length=3, pad=2)
 
 
-def _legend_layout(labels, fs, width):
-    """Spaltenzahl so wählen, dass die Legende in die Bildbreite passt (lange Namen -> mehrere Zeilen)."""
-    entry = max(len(l) for l in labels) * fs * 0.62 + fs * 3.2  # Text + Linienmuster + Abstand, in px
+def _legend_layout(labels, fs, width, extra=3.2):
+    """Spaltenzahl so wählen, dass die Legende in die Bildbreite passt (lange Namen -> mehrere Zeilen).
+
+    extra: Platz für Linienmuster + Abstand je Eintrag, in Schriftgrößen."""
+    entry = max(len(l) for l in labels) * fs * 0.62 + fs * extra  # in px
     ncol = max(1, min(len(labels), int((width - 10) // entry)))
     rows = int(math.ceil(len(labels) / float(ncol)))
     return ncol, rows
+
+
+def _legend_compact(fig, ax, handles, labels, c, theme, fs, width, height, title):
+    """Kompakte Legende wie in FHEM: Namen in Serienfarbe, ohne Rahmen.
+
+    Ohne Titel steht sie oben links im Diagramm (untereinander). Mit Titel ("legend": "title") steht sie rechts
+    neben dem Titel in derselben Zeile; reicht der Platz nicht, bricht sie in weitere Zeilen um.
+    Auf E-Ink sind alle Farben grau, dort zeigt ein kurzes Linienmuster, welche Serie gemeint ist.
+    Rückgabe: Platz, der oben im Bild freigehalten werden muss (Anteil der Höhe).
+    """
+    lfs = max(6.0, fs - 1)
+    eink = theme == "eink"
+    style = dict(fontsize=lfs, handlelength=1.6 if eink else 0, handletextpad=0.4 if eink else 0,
+                 borderpad=0.2, labelspacing=0.15, columnspacing=1.0)
+    if title:
+        free = width - len(title) * (fs + 3) * 0.6 - 16
+        ncol, rows = _legend_layout(labels, lfs, max(free, width * 0.4), 3.0 if eink else 1.2)
+        order = [r * ncol + col for col in range(ncol) for r in range(rows) if r * ncol + col < len(labels)]
+        handles, labels = [handles[k] for k in order], [labels[k] for k in order]
+        leg = fig.legend(handles, labels, loc="upper right", bbox_to_anchor=(1 - 2.0 / width, 1 - 1.0 / height),
+                         ncol=ncol, frameon=False, borderaxespad=0, **style)
+        space = (max(rows * lfs * 1.35, fs + 3) * 1.3 + 4) / float(height)
+    else:
+        leg = ax.legend(handles, labels, loc="upper left", frameon=True, framealpha=0.6, facecolor=c["bg"],
+                        edgecolor="none", borderaxespad=0.3, **style)
+        leg.set_zorder(10)
+        space = 0.0
+    for h, t in zip(leg.legend_handles, leg.get_texts()):
+        if eink:
+            t.set_color(c["fg"])
+            continue
+        col = None
+        try:
+            col = h.get_color()
+        except AttributeError:
+            try:
+                col = h.get_facecolor()
+            except AttributeError:
+                pass
+        t.set_color(col if col is not None else c["fg"])
+        h.set_visible(False)
+    return space
 
 
 def _limits(ax, lo, hi):
@@ -167,7 +211,7 @@ def _chart(series_data, w, theme, width, height):
     c = THEMES[theme]
     fs = float(w.get("font_size") or (11 if theme == "eink" else 8))
     default_style = "step" if w.get("step") else w.get("style", "line")
-    legend = w.get("legend", "top")
+    legend = w.get("legend", "compact")
     with _lock:
         fig = plt.figure(figsize=(width / 100.0, height / 100.0), dpi=100)
         ax = fig.add_subplot(111)
@@ -189,7 +233,8 @@ def _chart(series_data, w, theme, width, height):
             s = s or {}
             target = ax2 if s.get("axis") == "right" and ax2 is not None else ax
             color = s.get("color") if theme != "eink" and s.get("color") else c["series"][i % len(c["series"])]
-            kw = dict(color=color, lw=1.6 if theme != "eink" else 2.2, label=label)
+            # feine Linien wie in FHEM; auf E-Ink etwas kräftiger, sonst verschwinden sie im Raster
+            kw = dict(color=color, lw=1.0 if theme != "eink" else 1.6, label=label)
             if theme == "eink":
                 kw["linestyle"] = LINESTYLES[i % len(LINESTYLES)]
             _draw(target, s.get("style", default_style), [p[0] for p in pts], [p[1] for p in pts], kw, theme)
@@ -223,12 +268,20 @@ def _chart(series_data, w, theme, width, height):
             if ax2 is not None:
                 h2, l2 = ax2.get_legend_handles_labels()
                 handles, labels = handles + h2, labels + l2
+            title = w.get("label", "") if legend == "title" else ""
+            if title:
+                top = (fs + 3) * 1.5 / float(height)
             if handles and legend != "none" and (len(handles) > 1 or w.get("legend")):
-                lfs = fs
-                if legend == "inside":
-                    leg = ax.legend(handles, labels, loc="best", fontsize=lfs, frameon=True, framealpha=0.85,
+                if legend in ("compact", "title"):
+                    top = max(top, _legend_compact(fig, ax2 or ax, handles, labels, c, theme, fs, width, height,
+                                                   title))
+                elif legend == "inside":
+                    leg = ax.legend(handles, labels, loc="best", fontsize=fs, frameon=True, framealpha=0.85,
                                     facecolor=c["bg"], edgecolor=c["muted"], handlelength=2.2)
+                    for t in leg.get_texts():
+                        t.set_color(c["fg"])
                 else:
+                    lfs = fs
                     ncol, rows = _legend_layout(labels, lfs, width)
                     # matplotlib füllt die Legende spaltenweise; so umsortieren, dass sie zeilenweise liest
                     order = [r * ncol + col for col in range(ncol) for r in range(rows) if r * ncol + col < len(labels)]
@@ -243,8 +296,11 @@ def _chart(series_data, w, theme, width, height):
                     leg = fig.legend(handles, labels, loc=loc, bbox_to_anchor=anchor, ncol=ncol, fontsize=lfs,
                                      frameon=False, borderaxespad=0.2, handlelength=2.2, columnspacing=1.2,
                                      handletextpad=0.5, labelspacing=0.25)
-                for t in leg.get_texts():
-                    t.set_color(c["fg"])
+                    for t in leg.get_texts():
+                        t.set_color(c["fg"])
+            if title:
+                fig.text(4.0 / width, 1 - 3.0 / height, title, ha="left", va="top", fontsize=fs + 3,
+                         color=c["fg"] if theme == "eink" else c["muted"])
         fig.tight_layout(pad=0.4, rect=(0, min(0.5, bottom), 1, 1 - min(0.5, top)))
         return _to_png(fig, theme)
 

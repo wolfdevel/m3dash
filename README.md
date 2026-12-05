@@ -119,7 +119,8 @@ Verwaltung → Dashboards → *Neues Dashboard*. Die Konfiguration ist JSON; ein
 vorausgefüllt (auch in `examples/wohnzimmer.json`), eine Kurzreferenz steht unter dem Editor.
 Unter *MQTT-Topics* sieht man alle Topics mit ihrem letzten Wert, um Topics und `json_path` zu finden.
 
-Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`.
+Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`. Für E-Paper-Displays am
+ESP32 gibt es zusätzlich den Block `"epaper"` (siehe [E-Paper-Display mit ESP32](#e-paper-display-mit-esp32-bmprohdaten)).
 
 Diagramme: Jede Serie kann ihren eigenen Stil haben (`"style"`: `line`, `step`, `area`, `bar`, `points`) und mit
 `"axis": "right"` auf eine zweite y-Achse rechts gelegt werden. Grenzen und Einheit: `ymin`/`ymax`/`unit` (links),
@@ -164,6 +165,98 @@ Rollo auf/ab übereinander: zwei Buttons mit `"half": true` direkt hintereinande
 Ein kompaktes Beispiel im Stil eines FHEM-Kindle-Dashboards steht in `examples/kindle.json`.
 
 ![Kompaktes Dashboard auf dem Kindle](docs/screenshot-kindle-kompakt.png)
+
+## E-Paper-Display mit ESP32 (BMP/Rohdaten)
+
+Ein Dashboard kann zusätzlich (oder nur) einen Block `"epaper"` haben. Daraus zeichnet der Server ein reines
+Schwarz-Weiß-Bild in fester Größe, das ein ESP32 mit Waveshare-Display einfach abholt. Das ersetzt den Umweg
+FHEM-SVG-Vorlage → BMP: Werte kommen aus denselben Quellen wie bei den Widgets (MQTT oder FHEM-Datenbank),
+gezeichnet wird ohne Kantenglättung, damit auf 1 Bit nichts ausfranst.
+
+| Adresse | Inhalt |
+|---|---|
+| `/epaper/<kurzname>.bmp?token=…` | BMP, 1 Bit pro Pixel (Palette schwarz/weiß), für BMP-Lader wie in GxEPD2 |
+| `/epaper/<kurzname>.bin?token=…` | Rohdaten: Zeilen von oben, 8 Pixel je Byte, höchstes Bit links, 1 = weiß. Genau das Pufferformat der Waveshare-/GxEPD2-Treiber |
+| `/epaper/<kurzname>.png` | Vorschau |
+
+Ohne Anmeldung gibt es das Bild nur mit dem `token` aus der Konfiguration (mindestens 16 Zeichen). Angemeldet
+geht es immer. Die Seite des Dashboards (`/d/<kurzname>`) zeigt eine vergrößerte Vorschau und für Admins die
+fertigen Adressen. Jede Antwort hat ein `ETag`: schickt der ESP32 es als `If-None-Match` mit, kommt
+`304 Not Modified`, solange sich das Bild nicht geändert hat, und das Display muss nicht neu zeichnen.
+
+```json
+{
+  "widgets": [],
+  "epaper": {
+    "width": 400, "height": 300, "rotate": 0, "token": "langer-zufaelliger-text-1234",
+    "elements": [
+      {"type": "time", "x": 4, "y": 2, "format": "%d.%m.%Y %H:%M", "font_size": 26, "bold": true},
+      {"type": "line", "x1": 0, "y1": 33, "x2": 399, "y2": 33, "width": 2},
+      {"type": "text", "x": 4, "y": 36, "text": "Aussen", "font_size": 15, "bold": true},
+      {"type": "value", "x": 12, "y": 54, "source": "fhem", "device": "Wetter", "reading": "temperature",
+       "unit": "°C", "decimals": 1, "font_size": 20, "bold": true},
+      {"type": "icon", "x": 264, "y": 54, "icon": "sonne.png", "size": 24},
+      {"type": "chart", "x": 0, "y": 156, "w": 400, "h": 144, "hours": 24, "grid_hours": 6,
+       "series": [{"source": "Wetter:temperature", "width": 2}]}
+    ]
+  }
+}
+```
+
+Ein vollständiges Beispiel im Stil der bisherigen FHEM-Vorlage steht in `examples/epaper.json`.
+
+![E-Paper-Bild 400×300](docs/screenshot-epaper.png)
+
+Block `"epaper"`: `width`, `height` (Pixel, wie gezeichnet), `rotate` (0/90/180/270, im Uhrzeigersinn, wenn das
+Display hochkant eingebaut ist), `invert` (Schwarz/Weiß tauschen), `font` (`sans`, `mono`, `serif` oder eine
+TTF-Datei, die man unter Verwaltung → Symbole hochlädt), `token`.
+
+Elemente (Koordinaten in Pixeln, `x`/`y` = linke obere Ecke, `"color": "white"` zeichnet weiß, z.B. auf einer
+schwarzen Fläche):
+
+| Typ | Felder |
+|---|---|
+| `text` | `text`, `font_size`, `bold`, `font`, `align` (`left`/`center`/`right`, bezogen auf `x`) |
+| `value` | wie das Widget `value`: `source`, `topic` bzw. `device`+`reading`, `json_path`, `unit`, `decimals`, `map`, dazu `prefix` und die Schriftfelder von `text` |
+| `time` | `format` (strftime, Standard `%d.%m.%Y %H:%M`, Zeitzone aus `TZ`) und Schriftfelder |
+| `line` | `x1`, `y1`, `x2`, `y2`, `width` |
+| `rect` | `w`, `h`, `width` (Rahmenstärke), `fill: true` (gefüllt) |
+| `icon` | `icon` (Dateiname aus Verwaltung → Symbole, PNG/GIF/SVG), `size` (Höhe), `threshold` (ab welcher Helligkeit weiß, Standard 128) |
+| `bar` | Füllstand: Quelle wie `value`, `w`, `h`, `min`, `max`, `vertical: true` |
+| `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `frame`, `font_size`, `decimals` |
+
+Skizze für den ESP32 mit GxEPD2 (Rohdaten in den Display-Speicher schreiben, Display-Klasse anpassen):
+
+```cpp
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <GxEPD2_BW.h>
+GxEPD2_BW<GxEPD2_420_GDEY042T81, GxEPD2_420_GDEY042T81::HEIGHT> display(GxEPD2_420_GDEY042T81(5, 17, 16, 4));
+const char* URL = "http://dashboard:8080/epaper/esp.bin?token=langer-zufaelliger-text-1234";
+RTC_DATA_ATTR char etag[40] = "";   // übersteht Deep Sleep
+
+void setup() {
+  WiFi.begin("SSID", "PASSWORT");
+  while (WiFi.status() != WL_CONNECTED) delay(200);
+  HTTPClient http;
+  http.begin(URL);
+  const char* keys[] = {"ETag"};
+  http.collectHeaders(keys, 1);
+  if (etag[0]) http.addHeader("If-None-Match", etag);
+  if (http.GET() == 200) {
+    static uint8_t buf[400 * 300 / 8];
+    http.getStream().readBytes(buf, sizeof(buf));
+    strlcpy(etag, http.header("ETag").c_str(), sizeof(etag));
+    display.init();
+    display.writeImage(buf, 0, 0, 400, 300);   // 1 = weiß; falls invertiert: "invert": true im Block
+    display.refresh();
+    display.hibernate();
+  }                                             // 304: Bild unverändert, nichts tun
+  http.end();
+  esp_deep_sleep(5ULL * 60 * 1000000);          // alle 5 Minuten
+}
+void loop() {}
+```
 
 ## Lokale Entwicklung
 

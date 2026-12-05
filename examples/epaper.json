@@ -1,0 +1,38 @@
+{
+  "refresh": 60,
+  "widgets": [],
+  "epaper": {
+    "width": 400, "height": 300, "rotate": 0,
+    "token": "hier-einen-langen-zufaelligen-text-eintragen",
+    "elements": [
+      {"type": "time", "x": 4, "y": 2, "format": "%d.%m.%Y %H:%M:%S", "font_size": 26, "bold": true},
+      {"type": "line", "x1": 0, "y1": 33, "x2": 399, "y2": 33, "width": 2},
+      {"type": "line", "x1": 258, "y1": 33, "x2": 258, "y2": 150, "width": 2},
+
+      {"type": "text", "x": 4, "y": 36, "text": "Aussen", "font_size": 15, "bold": true},
+      {"type": "value", "x": 12, "y": 54, "source": "fhem", "device": "Wetter", "reading": "temperature", "unit": "°C", "decimals": 1, "font_size": 20, "bold": true},
+      {"type": "value", "x": 138, "y": 54, "source": "fhem", "device": "Wetter", "reading": "rain_day", "unit": "mm/d", "decimals": 1, "font_size": 20, "bold": true},
+      {"type": "value", "x": 12, "y": 82, "source": "fhem", "device": "Wetter", "reading": "wind", "unit": "km/h", "decimals": 0, "font_size": 20, "bold": true},
+      {"type": "value", "x": 138, "y": 82, "source": "fhem", "device": "Zisterne", "reading": "level", "unit": "cm", "decimals": 0, "font_size": 20, "bold": true},
+      {"type": "line", "x1": 0, "y1": 108, "x2": 258, "y2": 108, "width": 2},
+      {"type": "text", "x": 4, "y": 110, "text": "Innen", "font_size": 15, "bold": true},
+      {"type": "value", "x": 12, "y": 128, "source": "fhem", "device": "Wohnzimmer", "reading": "temperature", "unit": "°C", "decimals": 1, "font_size": 20, "bold": true},
+      {"type": "value", "x": 138, "y": 128, "source": "fhem", "device": "Wohnzimmer", "reading": "humidity", "unit": "%", "decimals": 0, "font_size": 20, "bold": true},
+
+      {"type": "text", "x": 264, "y": 36, "text": "PV", "font_size": 15, "bold": true},
+      {"type": "icon", "x": 264, "y": 54, "icon": "sonne.png", "size": 24},
+      {"type": "value", "x": 294, "y": 54, "source": "fhem", "device": "PV", "reading": "pv", "unit": "W", "decimals": 0, "font_size": 20, "bold": true},
+      {"type": "icon", "x": 264, "y": 86, "icon": "batterie.png", "size": 24},
+      {"type": "value", "x": 294, "y": 86, "source": "fhem", "device": "PV", "reading": "soc", "unit": "%", "decimals": 1, "font_size": 20, "bold": true},
+      {"type": "icon", "x": 264, "y": 118, "icon": "netz.png", "size": 24},
+      {"type": "value", "x": 294, "y": 118, "source": "fhem", "device": "PV", "reading": "netz", "unit": "W", "decimals": 0, "font_size": 20, "bold": true},
+      {"type": "line", "x1": 0, "y1": 150, "x2": 399, "y2": 150, "width": 2},
+
+      {"type": "chart", "x": 0, "y": 156, "w": 400, "h": 144, "hours": 24, "grid_hours": 6, "font_size": 12,
+       "series": [
+         {"source": "Wetter:temperature", "width": 2},
+         {"source": "Wohnzimmer:temperature", "style": "dotted", "axis": "right", "minmax": false}
+       ]}
+    ]
+  }
+}

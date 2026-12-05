@@ -60,6 +60,11 @@ chart    Verlauf aus FHEM-DbLog (Tabelle history, Datenbank mit "source" wählba
          "step": true = alle Serien als Treppe (Kurzform),
          "legend": "compact" | "title" | "top" | "bottom" | "inside" | "none",  "font_size" (Schrift im Diagramm, px)
 
+E-Paper (ESP32): "epaper": {"width": 400, "height": 300, "rotate": 0|90|180|270, "token": "mind. 16 Zeichen",
+         "elements": [ {"type": "text"|"value"|"time"|"line"|"rect"|"icon"|"bar"|"chart", "x": .., "y": .., ...} ]}
+         Bild: /epaper/KURZNAME.bmp (1 Bit) bzw. .bin (Rohdaten) bzw. .png, ohne Anmeldung mit ?token=...
+         Felder je Element: siehe README, Beispiel examples/epaper.json. "widgets": [] = nur E-Paper-Vorschau.
+
 Widget-Typen: {{ types|join(', ') }}</pre>
 </div>
 {% endblock %}

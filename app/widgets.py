@@ -16,7 +16,7 @@ SIZES = ("xs", "s", "m", "l", "xl")
 ICON_SIZES = {"xs": 24, "s": 36, "m": 48, "l": 64, "xl": 80}
 # Skalierung der Gauge-Bilder je Größenstufe
 GAUGE_SCALE = {"xs": 0.5, "s": 0.7, "m": 1.0, "l": 1.3, "xl": 1.6}
-LEGEND = ("top", "bottom", "inside", "none")
+LEGEND = ("compact", "title", "top", "bottom", "inside", "none")
 
 DEFAULTS = {
     "width": 1,
@@ -187,7 +187,7 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
             n["series"] = series
             n["hours"] = _num(n.get("hours", 24), "hours", i)
             n["height"] = _int(n.get("height", 220), "height", i, 80, 1200)
-            if n.get("legend", "top") not in LEGEND:
+            if n.get("legend", "compact") not in LEGEND:
                 raise ValueError("Widget %d (chart): 'legend' muss einer der Werte %s sein" % (i + 1, ", ".join(LEGEND)))
         out["widgets"].append(n)
     _pair_halves(out["widgets"])

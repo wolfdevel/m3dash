@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ dash.title }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="{{ refresh }}">{% endblock %}
+{% block stamp %}<span class="stamp">Stand {{ now }}</span>{% endblock %}
+{% block body %}
+{#- E-Paper-Dashboard: Vorschau des Bildes, das der ESP32 abholt (gleiche Pixel, 2-fach vergrößert) #}
+<div class="box epaper">
+  <img class="epaper-preview" src="{{ url_for('views.epaper_image', slug=dash.slug, fmt='png') }}?t={{ now }}"
+       width="{{ (ep.height if ep.rotate in (90, 270) else ep.width) * 2 }}"
+       height="{{ (ep.width if ep.rotate in (90, 270) else ep.height) * 2 }}" alt="E-Paper-Vorschau">
+  {% if user.role == 'admin' %}
+  <p class="hint">Adressen für den ESP32 ({{ ep.width }}×{{ ep.height }} Pixel{% if ep.rotate %}, um {{ ep.rotate }}° gedreht{% endif %}):</p>
+  {% set q = ('?token=' ~ ep.token) if ep.token else '' %}
+  <pre class="hint">{{ request.host_url }}epaper/{{ dash.slug }}.bmp{{ q }}   (BMP, 1 Bit)
+{{ request.host_url }}epaper/{{ dash.slug }}.bin{{ q }}   (Rohdaten für den Display-Puffer)
+{{ request.host_url }}epaper/{{ dash.slug }}.png{{ q }}   (PNG)</pre>
+  {% if not ep.token %}<p class="hint">Ohne "token" im Block "epaper" gibt es das Bild nur nach Anmeldung.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

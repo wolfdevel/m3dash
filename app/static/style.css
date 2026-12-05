@@ -210,3 +210,6 @@ body.eink { background: #fff; color: #000; font-size: 18px; }
 .card.half { min-height: 0; }
 .card.half.top { margin-bottom: 4px; }
 .card.half form.act button { padding-top: 1px; padding-bottom: 1px; line-height: 1.1; }
+
+/* E-Paper-Vorschau: Pixel scharf vergrößern */
+.epaper-preview { border: 1px solid #888; background: #fff; image-rendering: pixelated; image-rendering: -moz-crisp-edges; display: block; margin-bottom: 8px; }

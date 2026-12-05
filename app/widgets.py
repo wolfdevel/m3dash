@@ -191,6 +191,9 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
                 raise ValueError("Widget %d (chart): 'legend' muss einer der Werte %s sein" % (i + 1, ", ".join(LEGEND)))
         out["widgets"].append(n)
     _pair_halves(out["widgets"])
+    if config.get("epaper") is not None:
+        from . import epaper  # E-Paper-Bild (BMP für ESP32), siehe epaper.py
+        out["epaper"] = epaper.normalize(config["epaper"])
     return out
 
 
@@ -240,6 +243,9 @@ def check_sources(config, kinds):
 
     kinds: {Quellenname: "mqtt" | "fhemdb"}
     """
+    if config.get("epaper"):
+        from . import epaper
+        epaper.check_sources(config["epaper"], kinds)
     for i, w in enumerate(config["widgets"]):
         if w["type"] == "heading" or (w["type"] == "button" and not w.get("key")):
             continue

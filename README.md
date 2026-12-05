@@ -223,40 +223,16 @@ schwarzen Fläche):
 | `rect` | `w`, `h`, `width` (Rahmenstärke), `fill: true` (gefüllt) |
 | `icon` | `icon` (Dateiname aus Verwaltung → Symbole, PNG/GIF/SVG), `size` (Höhe), `threshold` (ab welcher Helligkeit weiß, Standard 128) |
 | `bar` | Füllstand: Quelle wie `value`, `w`, `h`, `min`, `max`, `vertical: true` |
-| `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `frame`, `font_size`, `decimals` |
+| `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `smooth` (gleitender Mittelwert in Minuten), `frame`, `font_size`, `decimals` |
 
-Skizze für den ESP32 mit GxEPD2 (Rohdaten in den Display-Speicher schreiben, Display-Klasse anpassen):
+Für einen **Wemos/LOLIN D1 mini (ESP8266)** mit Waveshare 4,2" (400×300) liegt ein fertiger Arduino-Sketch in
+`examples/epaper-d1mini/epaper-d1mini.ino` (Bibliothek GxEPD2, Verdrahtung im Kopf der Datei). Er holt die `.bin` in
+Stücken von 20 Zeilen, schreibt sie direkt in den Display-Speicher, merkt sich das ETag im RTC-Speicher und
+schläft danach im Deep Sleep (D0 mit RST verbinden).
 
-```cpp
-#include <WiFi.h>
-#include <HTTPClient.h>
-#include <GxEPD2_BW.h>
-GxEPD2_BW<GxEPD2_420_GDEY042T81, GxEPD2_420_GDEY042T81::HEIGHT> display(GxEPD2_420_GDEY042T81(5, 17, 16, 4));
-const char* URL = "http://dashboard:8080/epaper/esp.bin?token=langer-zufaelliger-text-1234";
-RTC_DATA_ATTR char etag[40] = "";   // übersteht Deep Sleep
-
-void setup() {
-  WiFi.begin("SSID", "PASSWORT");
-  while (WiFi.status() != WL_CONNECTED) delay(200);
-  HTTPClient http;
-  http.begin(URL);
-  const char* keys[] = {"ETag"};
-  http.collectHeaders(keys, 1);
-  if (etag[0]) http.addHeader("If-None-Match", etag);
-  if (http.GET() == 200) {
-    static uint8_t buf[400 * 300 / 8];
-    http.getStream().readBytes(buf, sizeof(buf));
-    strlcpy(etag, http.header("ETag").c_str(), sizeof(etag));
-    display.init();
-    display.writeImage(buf, 0, 0, 400, 300);   // 1 = weiß; falls invertiert: "invert": true im Block
-    display.refresh();
-    display.hibernate();
-  }                                             // 304: Bild unverändert, nichts tun
-  http.end();
-  esp_deep_sleep(5ULL * 60 * 1000000);          // alle 5 Minuten
-}
-void loop() {}
-```
+Verläufe glätten: `"smooth": 30` am `chart` (oder an einer einzelnen Serie) bildet einen gleitenden Mittelwert
+über 30 Minuten. Das nimmt Sensorrauschen und die Treppen heraus, die bei 0,1-Grad-Schritten auf wenigen Pixeln
+Höhe entstehen. Die Min/Max-Markierung bezieht sich dann auf die geglättete Kurve.
 
 ## Lokale Entwicklung
 

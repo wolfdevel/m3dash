@@ -164,6 +164,10 @@ def normalize(cfg):
             n["font"] = str(e.get("font", "mono"))
             _check_font(n["font"], i)
             n["decimals"] = _int(e, "decimals", i, 1, 0, 6)
+            n["smooth"] = _int(e, "smooth", i, 0, 0, 24 * 60)
+            for s in series:
+                if s.get("smooth") is not None:
+                    _int(s, "smooth", i, 0, 0, 24 * 60)
         out["elements"].append(n)
     return out
 
@@ -257,6 +261,26 @@ def _fmt(v, decimals):
     return (("%." + str(decimals) + "f") % v).replace(".", ",")
 
 
+def smooth(pts, minutes):
+    """Gleitender Mittelwert über ein Zeitfenster (Minuten, zentriert): glättet Sensorrauschen und die
+    Treppen, die bei 0,1-Grad-Auflösung auf wenigen Pixeln Höhe entstehen."""
+    if minutes <= 0 or len(pts) < 3:
+        return pts
+    half = dt.timedelta(minutes=minutes / 2.0)
+    out = []
+    lo = hi = 0
+    total = 0.0
+    for t, _ in pts:
+        while hi < len(pts) and pts[hi][0] <= t + half:
+            total += pts[hi][1]
+            hi += 1
+        while pts[lo][0] < t - half:
+            total -= pts[lo][1]
+            lo += 1
+        out.append((t, total / (hi - lo)))
+    return out
+
+
 def _chart(img, draw, e, data, fill, icon_dir):
     x0, y0, w, h = e["x"], e["y"], e["w"], e["h"]
     font = _font(e["font"], e["font_size"], False, icon_dir)
@@ -275,6 +299,7 @@ def _chart(img, draw, e, data, fill, icon_dir):
                 _dotted(draw, [(gx, y0), (gx, y0 + h - 1)], fill, 1, 1, 3)
             t += dt.timedelta(hours=1)
     pad = e["font_size"] + 4 if e["minmax"] else 1  # Platz für die Min/Max-Beschriftung oben und unten
+    data = [(s, smooth(pts, int(s.get("smooth", e["smooth"])))) for s, pts in data]
     if not any(pts for _, pts in data):
         draw.text((x0 + w // 2, y0 + h // 2), "keine Daten", font=font, fill=fill, anchor="mm")
         return

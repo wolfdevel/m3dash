@@ -28,7 +28,7 @@
       {"type": "value", "x": 294, "y": 118, "source": "fhem", "device": "PV", "reading": "netz", "unit": "W", "decimals": 0, "font_size": 20, "bold": true},
       {"type": "line", "x1": 0, "y1": 150, "x2": 399, "y2": 150, "width": 2},
 
-      {"type": "chart", "x": 0, "y": 156, "w": 400, "h": 144, "hours": 24, "grid_hours": 6, "font_size": 12,
+      {"type": "chart", "x": 0, "y": 156, "w": 400, "h": 144, "hours": 24, "grid_hours": 6, "smooth": 30, "font_size": 12,
        "series": [
          {"source": "Wetter:temperature", "width": 2},
          {"source": "Wohnzimmer:temperature", "style": "dotted", "axis": "right", "minmax": false}

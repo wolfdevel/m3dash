@@ -14,7 +14,7 @@
 {%- if w.type == 'heading' %}
   <h2{% if fs %} style="{{ fs }}"{% endif %}>{% if w.icon %}<img class="icon" src="{{ w.icon }}" height="{{ isz }}" alt=""> {% endif %}{{ w.label }}</h2>
 {%- else %}
-  {% if w.label and w.type != 'button' and not (w.type == 'switch' and w.icon and not w.show_text) %}<div class="label">{{ w.label }}</div>{% endif %}
+  {% if w.label and w.type != 'button' and not (w.type == 'chart' and w.legend == 'title') and not (w.type == 'switch' and w.icon and not w.show_text) %}<div class="label">{{ w.label }}</div>{% endif %}
   {% if w.type in ('value', 'text') %}
   {% if w.icon %}<img class="icon lead" src="{{ w.icon }}" height="{{ isz }}" alt="{{ w.label }}">{% endif %}
   <div class="val" id="v{{ i }}" style="{{ fs }}{% if w.icon %}line-height:{{ isz }}px;{% endif %}">{{ s.t }}</div>

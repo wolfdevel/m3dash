@@ -225,10 +225,8 @@ schwarzen Fläche):
 | `bar` | Füllstand: Quelle wie `value`, `w`, `h`, `min`, `max`, `vertical: true` |
 | `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `smooth` (gleitender Mittelwert in Minuten), `frame`, `font_size`, `decimals` |
 
-Für einen **Wemos/LOLIN D1 mini (ESP8266)** mit Waveshare 4,2" (400×300) liegt ein fertiger Arduino-Sketch in
-`examples/epaper-d1mini/epaper-d1mini.ino` (Bibliothek GxEPD2, Verdrahtung im Kopf der Datei). Er holt die `.bin` in
-Stücken von 20 Zeilen, schreibt sie direkt in den Display-Speicher, merkt sich das ETag im RTC-Speicher und
-schläft danach im Deep Sleep (D0 mit RST verbinden).
+Der Arduino-Sketch für einen **Wemos/LOLIN D1 mini (ESP8266)** mit Waveshare 4,2" (400×300) liegt im eigenen
+Repository [wolfdevel/m3dash_epd](https://github.com/wolfdevel/m3dash_epd) (Verdrahtung und Einrichtung im dortigen README).
 
 Verläufe glätten: `"smooth": 30` am `chart` (oder an einer einzelnen Serie) bildet einen gleitenden Mittelwert
 über 30 Minuten. Das nimmt Sensorrauschen und die Treppen heraus, die bei 0,1-Grad-Schritten auf wenigen Pixeln

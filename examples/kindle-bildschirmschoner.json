@@ -1,0 +1,30 @@
+{
+  "refresh": 60,
+  "widgets": [],
+  "epaper": {
+    "width": 800, "height": 600, "rotate": 270,
+    "token": "hier-einen-langen-zufaelligen-text-eintragen",
+    "elements": [
+      {"type": "icon", "x": 22, "y": 8, "icon": "fhem.png", "size": 70},
+      {"type": "text", "x": 25, "y": 100, "text": "Batt.:", "font_size": 26},
+      {"type": "value", "x": 25, "y": 132, "source": "fhem", "device": "Kindle", "reading": "battery", "unit": "%", "decimals": 0, "font_size": 26},
+      {"type": "time", "x": 140, "y": -12, "format": "%H:%M", "font_size": 210},
+
+      {"type": "line", "x1": 25, "y1": 200, "x2": 790, "y2": 200, "width": 2},
+      {"type": "text", "x": 25, "y": 204, "text": "Rollos,Umwelt,EG26->Wohnzimmer", "font_size": 26},
+      {"type": "value", "x": 470, "y": 201, "align": "right", "source": "fhem", "device": "Wohnzimmer", "reading": "temperature", "decimals": 1, "font_size": 185},
+      {"type": "text", "x": 475, "y": 228, "text": "°C", "font_size": 85},
+      {"type": "text", "x": 770, "y": 236, "align": "right", "text": "%", "font_size": 44},
+      {"type": "value", "x": 770, "y": 290, "align": "right", "source": "fhem", "device": "Wohnzimmer", "reading": "humidity", "decimals": 0, "font_size": 50},
+
+      {"type": "line", "x1": 25, "y1": 385, "x2": 790, "y2": 385, "width": 2},
+      {"type": "text", "x": 25, "y": 389, "text": "Aussen,Rollos,Umwelt", "font_size": 26},
+      {"type": "value", "x": 470, "y": 386, "align": "right", "source": "fhem", "device": "Aussen", "reading": "temperature", "decimals": 1, "font_size": 185},
+      {"type": "text", "x": 475, "y": 413, "text": "°C", "font_size": 85},
+      {"type": "text", "x": 770, "y": 421, "align": "right", "text": "%", "font_size": 44},
+      {"type": "value", "x": 770, "y": 475, "align": "right", "source": "fhem", "device": "Aussen", "reading": "humidity", "decimals": 0, "font_size": 50},
+
+      {"type": "line", "x1": 25, "y1": 575, "x2": 790, "y2": 575, "width": 2}
+    ]
+  }
+}

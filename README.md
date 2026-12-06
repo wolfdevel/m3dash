@@ -177,7 +177,7 @@ gezeichnet wird ohne Kantenglättung, damit auf 1 Bit nichts ausfranst.
 |---|---|
 | `/epaper/<kurzname>.bmp?token=…` | BMP, 1 Bit pro Pixel (Palette schwarz/weiß), für BMP-Lader wie in GxEPD2 |
 | `/epaper/<kurzname>.bin?token=…` | Rohdaten: Zeilen von oben, 8 Pixel je Byte, höchstes Bit links, 1 = weiß. Genau das Pufferformat der Waveshare-/GxEPD2-Treiber |
-| `/epaper/<kurzname>.png` | Vorschau |
+| `/epaper/<kurzname>.png?token=…` | PNG in 8-Bit-Graustufen, z.B. als Bildschirmschoner für den Kindle (600×800) und als Vorschau |
 
 Ohne Anmeldung gibt es das Bild nur mit dem `token` aus der Konfiguration (mindestens 16 Zeichen). Angemeldet
 geht es immer. Die Seite des Dashboards (`/d/<kurzname>`) zeigt eine vergrößerte Vorschau und für Admins die
@@ -204,6 +204,8 @@ fertigen Adressen. Jede Antwort hat ein `ETag`: schickt der ESP32 es als `If-Non
 ```
 
 Ein vollständiges Beispiel im Stil der bisherigen FHEM-Vorlage steht in `examples/epaper.json`.
+`examples/kindle-bildschirmschoner.json` baut den FHEM-Kindle-Bildschirm nach (Uhrzeit groß, zwei Temperaturen mit
+Luftfeuchte): gezeichnet quer mit 800×600 und `"rotate": 270`, ausgeliefert als 600×800-PNG für den Kindle 4.
 
 ![E-Paper-Bild 400×300](docs/screenshot-epaper.png)
 

@@ -440,9 +440,13 @@ def encode(img, fmt):
     """bmp: 1 Bit/Pixel mit Palette (schwarz, weiß), wie es BMP-Lader auf dem ESP32 (z.B. GxEPD2) erwarten.
     bin: Rohdaten, Zeile für Zeile von oben, 8 Pixel je Byte, höchstes Bit links, 1 = weiß, Zeilen auf
     ganze Bytes aufgefüllt. Das ist das Pufferformat der Waveshare-Treiber und lässt sich direkt schicken.
-    png: Vorschau im Browser."""
+    png: 8-Bit-Graustufen (nur Schwarz und Weiß), weil der Kindle (eips -g) 1-Bit-PNGs nicht zuverlässig
+    anzeigt; dient auch als Vorschau im Browser."""
     if fmt == "bin":
         return img.tobytes("raw", "1")
     buf = io.BytesIO()
-    img.save(buf, format="BMP" if fmt == "bmp" else "PNG", optimize=fmt == "png")
+    if fmt == "png":
+        img.convert("L").save(buf, format="PNG", optimize=True)
+    else:
+        img.save(buf, format="BMP")
     return buf.getvalue()

@@ -1,0 +1,44 @@
+{
+  "refresh": 60,
+  "widgets": [],
+  "epaper": {
+    "width": 960, "height": 540, "rotate": 0,
+    "token": "hier-einen-langen-zufaelligen-text-eintragen",
+    "touch": true,
+    "elements": [
+      {"type": "time", "x": 12, "y": 8, "format": "%d.%m.%Y %H:%M", "font_size": 40, "bold": true},
+      {"type": "line", "x1": 0, "y1": 60, "x2": 959, "y2": 60, "width": 3},
+
+      {"type": "text", "x": 12, "y": 72, "text": "Aussen", "font_size": 24, "bold": true},
+      {"type": "value", "x": 12, "y": 102, "source": "fhem", "device": "Wetter", "reading": "temperature",
+       "unit": "°C", "decimals": 1, "font_size": 44, "bold": true},
+      {"type": "text", "x": 330, "y": 72, "text": "Innen", "font_size": 24, "bold": true},
+      {"type": "value", "x": 330, "y": 102, "source": "fhem", "device": "Wohnzimmer", "reading": "temperature",
+       "unit": "°C", "decimals": 1, "font_size": 44, "bold": true},
+      {"type": "text", "x": 650, "y": 72, "text": "PV", "font_size": 24, "bold": true},
+      {"type": "value", "x": 650, "y": 102, "source": "fhem", "device": "PV", "reading": "pv",
+       "unit": "W", "decimals": 0, "font_size": 44, "bold": true},
+
+      {"type": "chart", "x": 0, "y": 166, "w": 960, "h": 190, "hours": 24, "grid_hours": 6, "smooth": 30,
+       "font_size": 16, "series": [{"source": "Wetter:temperature", "width": 2}]},
+      {"type": "line", "x1": 0, "y1": 362, "x2": 959, "y2": 362, "width": 3},
+
+      {"type": "switch", "x": 8,   "y": 374, "w": 180, "h": 74, "label": "Deckenlampe", "name": "deckenlampe",
+       "topic": "fhem/deckenlampe/state"},
+      {"type": "switch", "x": 198, "y": 374, "w": 180, "h": 74, "label": "Stehlampe", "name": "stehlampe",
+       "topic": "fhem/stehlampe/state"},
+      {"type": "switch", "x": 388, "y": 374, "w": 180, "h": 74, "label": "Monitor", "name": "monitor",
+       "topic": "fhem/monitor/state"},
+      {"type": "switch", "x": 578, "y": 374, "w": 180, "h": 74, "label": "Licht Büro", "name": "licht_buero",
+       "topic": "fhem/buero/state"},
+      {"type": "button", "x": 768, "y": 374, "w": 184, "h": 74, "label": "Alles aus", "name": "alles_aus",
+       "payload": "off"},
+
+      {"type": "button", "x": 8,   "y": 458, "w": 180, "h": 74, "label": "Rollo 1 auf", "name": "rollo1", "payload": "up"},
+      {"type": "button", "x": 198, "y": 458, "w": 180, "h": 74, "label": "Rollo 1 ab",  "name": "rollo1", "payload": "down"},
+      {"type": "button", "x": 388, "y": 458, "w": 180, "h": 74, "label": "Rollo 2 auf", "name": "rollo2", "payload": "up"},
+      {"type": "button", "x": 578, "y": 458, "w": 180, "h": 74, "label": "Rollo 2 ab",  "name": "rollo2", "payload": "down"},
+      {"type": "button", "x": 768, "y": 458, "w": 184, "h": 74, "label": "Radio", "name": "radio", "payload": "toggle"}
+    ]
+  }
+}

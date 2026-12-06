@@ -227,6 +227,33 @@ schwarzen Fläche):
 | `bar` | Füllstand: Quelle wie `value`, `w`, `h`, `min`, `max`, `vertical: true` |
 | `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `smooth` (gleitender Mittelwert in Minuten), `frame`, `font_size`, `decimals` |
 
+| `button` | Taste zum Antippen (Touch-Display): `w`, `h`, `label`, `name` (Subtopic) bzw. `command_topic`, `payload`, optional `icon`, `size` (Symbolhöhe), `radius` (Ecken, Standard 8), `width` (Rahmen, 0 = ohne), Schriftfelder; mit `topic` bzw. `device`+`reading` steht zusätzlich der Wert in der Taste |
+| `switch` | Schalter zum Antippen: wie `button`, Zustand aus `topic` bzw. `device`+`reading` (Standard: das Sende-Topic), `on_value`/`off_value`, `payload_on`/`payload_off`, `text_on`/`text_off`, `show_text`. Eingeschaltet wird die Fläche schwarz gefüllt |
+
+### Bedienen per Touch
+
+Mit `button`- und `switch`-Elementen wird das Bild zur Bedienoberfläche. Das Gerät schickt nur die Stelle, die
+angetippt wurde, der Server sucht die Taste dort und sendet den Befehl per MQTT, genau wie ein Schalter im Browser:
+
+```
+POST /epaper/<kurzname>/touch?token=…   x=…&y=…   (Pixel wie auf dem Display, also nach "rotate")
+→ {"ok": true, "hit": 11, "label": "Stehlampe", "box": {"x": 198, "y": 374, "w": 180, "h": 74},
+   "msg": "Gesendet: Stehlampe", "redraw_ms": 1500}
+```
+
+`box` ist die Fläche der Taste auf dem Display (für eine sofortige Rückmeldung am Gerät), `redraw_ms` sagt, wie
+lange das Gerät warten soll, bevor es das Bild neu holt (bis die Rückmeldung per MQTT da ist). Ohne Treffer kommt
+`"hit": null`. Schalten mit dem Token geht nur, wenn im Block `"epaper"` zusätzlich `"touch": true` steht, denn der
+Token steckt im Gerät. Weitere Felder im Block: `touch_margin` (so viele Pixel neben einer Taste zählen noch als
+Treffer, Standard 8) und `redraw_ms` (Standard 1500). Angemeldet als Bediener oder Admin kann man in der Vorschau
+unter `/d/<kurzname>` direkt auf die Tasten klicken. Das Senden landet wie gewohnt im Protokoll (Benutzer
+`epaper:<kurzname>`).
+
+Vorlage für das LilyGO T5 4,7" (960×540) mit zwei Reihen Tasten: `examples/epaper-t5-touch.json`, der passende
+Arduino-Sketch liegt in [wolfdevel/m3dash_epd_t5](https://github.com/wolfdevel/m3dash_epd_t5).
+
+![LilyGO T5 mit Tasten](docs/screenshot-epaper-t5.png)
+
 Der Arduino-Sketch für einen **Wemos/LOLIN D1 mini (ESP8266)** mit Waveshare 4,2" (400×300) liegt im eigenen
 Repository [wolfdevel/m3dash_epd](https://github.com/wolfdevel/m3dash_epd) (Verdrahtung und Einrichtung im dortigen README).
 

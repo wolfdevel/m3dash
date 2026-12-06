@@ -4,17 +4,29 @@
 {% block stamp %}<span class="stamp">Stand {{ now }}</span>{% endblock %}
 {% block body %}
 {#- E-Paper-Dashboard: Vorschau des Bildes, das der ESP32 abholt (gleiche Pixel, 2-fach vergrößert) #}
+{% set pw = (ep.height if ep.rotate in (90, 270) else ep.width) * 2 %}
+{% set ph = (ep.width if ep.rotate in (90, 270) else ep.height) * 2 %}
+{% set src = url_for('views.epaper_image', slug=dash.slug, fmt='png') ~ '?t=' ~ now %}
 <div class="box epaper">
-  <img class="epaper-preview" src="{{ url_for('views.epaper_image', slug=dash.slug, fmt='png') }}?t={{ now }}"
-       width="{{ (ep.height if ep.rotate in (90, 270) else ep.width) * 2 }}"
-       height="{{ (ep.width if ep.rotate in (90, 270) else ep.height) * 2 }}" alt="E-Paper-Vorschau">
+  {% if touchable and user.role in ('operator', 'admin') %}
+  {#- Tasten/Schalter im Bild: Klick schickt die Koordinaten wie ein Antippen am Touch-Display #}
+  <form method="post" action="{{ url_for('views.epaper_touch', slug=dash.slug) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="image" name="t" class="epaper-preview" src="{{ src }}" width="{{ pw }}" height="{{ ph }}"
+           alt="E-Paper-Vorschau (Tasten anklickbar)">
+  </form>
+  {% else %}
+  <img class="epaper-preview" src="{{ src }}" width="{{ pw }}" height="{{ ph }}" alt="E-Paper-Vorschau">
+  {% endif %}
   {% if user.role == 'admin' %}
   <p class="hint">Adressen für den ESP32 ({{ ep.width }}×{{ ep.height }} Pixel{% if ep.rotate %}, um {{ ep.rotate }}° gedreht{% endif %}):</p>
   {% set q = ('?token=' ~ ep.token) if ep.token else '' %}
   <pre class="hint">{{ request.host_url }}epaper/{{ dash.slug }}.bmp{{ q }}   (BMP, 1 Bit)
 {{ request.host_url }}epaper/{{ dash.slug }}.bin{{ q }}   (Rohdaten für den Display-Puffer)
-{{ request.host_url }}epaper/{{ dash.slug }}.png{{ q }}   (PNG)</pre>
+{{ request.host_url }}epaper/{{ dash.slug }}.png{{ q }}   (PNG){% if touchable %}
+{{ request.host_url }}epaper/{{ dash.slug }}/touch{{ q }}   (POST x=…&amp;y=…, Touch){% endif %}</pre>
   {% if not ep.token %}<p class="hint">Ohne "token" im Block "epaper" gibt es das Bild nur nach Anmeldung.</p>{% endif %}
+  {% if touchable and not ep.touch %}<p class="hint">Schalten vom Display aus ist aus: "touch": true im Block "epaper" setzen.</p>{% endif %}
   {% endif %}
 </div>
 {% endblock %}

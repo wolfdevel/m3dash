@@ -109,7 +109,9 @@ def dashboards():
 def dashboard(slug):
     row, cfg = load_dashboard(slug=slug)
     if cfg.get("epaper") and not cfg["widgets"]:
+        touchable = any(e["type"] in epaper.TOUCH for e in cfg["epaper"]["elements"])
         return render_template("epaper.html", dash=row, ep=cfg["epaper"], refresh=max(30, cfg["refresh"]),
+                               touchable=touchable,
                                now=time.strftime("%H:%M:%S"))
     th = theme_for(current_user())
     refresh = cfg["refresh"] * (3 if th == "eink" else 1)  # E-Ink: seltener, schont Akku und Display
@@ -148,13 +150,22 @@ def action(slug, idx):
     if idx >= len(cfg["widgets"]):
         abort(404)
     w = cfg["widgets"][idx]
+    if w["type"] not in ("switch", "button"):
+        abort(400)
+    ok, msg = _send(w, u["username"])
+    if request.form.get("ajax"):
+        return jsonify({"ok": ok, "msg": msg}), (200 if ok else 503)
+    flash(msg)
+    return redirect(url_for("views.dashboard", slug=slug))
+
+
+def _send(w, username):
+    """Schalter umschalten bzw. Taste auslösen (Widget oder E-Paper-Element). Liefert (ok, Meldung)."""
     if w["type"] == "switch":
         val, _ = widgets.raw_value(current_app.sources, w)
         payload = w["payload_off"] if widgets.is_on(w, val) else w["payload_on"]
-    elif w["type"] == "button":
-        payload = w["payload"]
     else:
-        abort(400)
+        payload = w["payload"]
     if not isinstance(payload, str):
         payload = json.dumps(payload, ensure_ascii=False)
     if not widgets.publish_allowed(w["command_topic"], current_app.cfg.MQTT_PUBLISH_ALLOW):
@@ -165,12 +176,9 @@ def action(slug, idx):
         broker = current_app.sources.mqtt
     ok = broker.connected and broker.publish(
         w["command_topic"], payload, retain=w["retain"], qos=w["qos"])
-    current_app.store.log_action(u["username"], w["command_topic"], payload if ok else payload + "  [FEHLER]")
+    current_app.store.log_action(username, w["command_topic"], payload if ok else payload + "  [FEHLER]")
     msg = "Gesendet: %s" % (w["label"] or w["command_topic"]) if ok else "Senden fehlgeschlagen (MQTT nicht verbunden)"
-    if request.form.get("ajax"):
-        return jsonify({"ok": ok, "msg": msg}), (200 if ok else 503)
-    flash(msg)
-    return redirect(url_for("views.dashboard", slug=slug))
+    return ok, msg
 
 
 # --- Bilder ----------------------------------------------------------------
@@ -241,12 +249,8 @@ def _load_series(w):
 _EPAPER_MIME = {"bmp": "image/bmp", "png": "image/png", "bin": "application/octet-stream"}
 
 
-@bp.route("/epaper/<slug>.<fmt>")
-def epaper_image(slug, fmt):
-    """Dashboard mit "epaper"-Block als Schwarz-Weiß-Bild. Ohne Anmeldung nur mit ?token=... aus der
-    Konfiguration (für den ESP32), angemeldet geht es immer (Vorschau)."""
-    if fmt not in _EPAPER_MIME:
-        abort(404)
+def _epaper(slug):
+    """(Dashboard-Zeile, epaper-Block, mit gültigem Token?) oder 404."""
     row = current_app.store.dashboard_by_slug(slug)
     if row is None:
         abort(404)
@@ -258,7 +262,17 @@ def epaper_image(slug, fmt):
     if not ep:
         abort(404)
     token = request.args.get("token", "")
-    if not (ep["token"] and token and secrets.compare_digest(token, ep["token"])):
+    return row, ep, bool(ep["token"] and token and secrets.compare_digest(token, ep["token"]))
+
+
+@bp.route("/epaper/<slug>.<fmt>")
+def epaper_image(slug, fmt):
+    """Dashboard mit "epaper"-Block als Schwarz-Weiß-Bild. Ohne Anmeldung nur mit ?token=... aus der
+    Konfiguration (für den ESP32), angemeldet geht es immer (Vorschau)."""
+    if fmt not in _EPAPER_MIME:
+        abort(404)
+    row, ep, token_ok = _epaper(slug)
+    if not token_ok:
         u = current_user()
         if u is None:
             abort(403)
@@ -282,6 +296,48 @@ def epaper_image(slug, fmt):
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Image-Size"] = "%dx%d" % img.size
     return resp
+
+
+@bp.route("/epaper/<slug>/touch", methods=["POST"])
+def epaper_touch(slug):
+    """Antippen auf dem Touch-Display: x/y wie auf dem Display (Pixel, nach "rotate"). Der Server sucht die
+    Taste bzw. den Schalter an dieser Stelle und sendet den Befehl per MQTT.
+    Mit ?token=... nur, wenn im Block "epaper" "touch": true steht. Angemeldet (Bediener/Admin) kann man
+    in der Vorschau auf das Bild klicken; dann kommen die Koordinaten als t.x/t.y vom Bild-Button."""
+    row, ep, token_ok = _epaper(slug)
+    preview = not token_ok
+    if preview:
+        u = current_user()
+        if u is None or not current_app.store.can_view(u, row["id"]):
+            abort(403)
+        check_csrf()
+        if u["role"] not in ("operator", "admin"):
+            abort(403)
+        who = u["username"]
+    else:
+        if not ep["touch"]:
+            abort(403, 'Schalten per Token ist aus: "touch": true im Block "epaper" setzen.')
+        who = "epaper:" + slug
+    try:
+        if preview and request.form.get("t.x") is not None:
+            x, y = int(request.form["t.x"]) // 2, int(request.form["t.y"]) // 2  # Vorschau ist 2-fach groß
+        else:
+            x = int(float(request.values["x"]))
+            y = int(float(request.values["y"]))
+    except (KeyError, ValueError):
+        abort(400, "x und y fehlen")
+    found = epaper.hit(ep, x, y)
+    if found is None:
+        ok, msg, out = False, "Keine Taste bei %d,%d" % (x, y), {"hit": None}
+    else:
+        idx, e, box = found
+        ok, msg = _send(e, who)
+        out = {"hit": idx, "box": box, "label": e["label"] or e["command_topic"]}
+    if preview:
+        flash(msg)
+        return redirect(url_for("views.dashboard", slug=slug))
+    out.update(ok=ok, msg=msg, redraw_ms=ep["redraw_ms"])
+    return jsonify(out), (200 if ok or found is None else 503)
 
 
 @bp.route("/icons/<path:name>")

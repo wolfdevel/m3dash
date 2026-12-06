@@ -13,7 +13,8 @@ import time
 import matplotlib
 from PIL import Image, ImageDraw, ImageFont
 
-ELEMENTS = ("text", "value", "time", "line", "rect", "icon", "bar", "chart")
+ELEMENTS = ("text", "value", "time", "line", "rect", "icon", "bar", "chart", "button", "switch")
+TOUCH = ("button", "switch")  # Elemente, die per Touch etwas schalten
 FORMATS = ("bmp", "png", "bin")
 SERIES_STYLES = ("line", "step", "dotted", "area")
 _FONT_DIR = os.path.join(matplotlib.get_data_path(), "fonts", "ttf")
@@ -53,7 +54,7 @@ def _opt_num(e, key, idx):
         raise ValueError("E-Paper-Element %d: '%s' muss eine Zahl sein" % (idx + 1, key))
 
 
-def normalize(cfg):
+def normalize(cfg, command_prefix="m3dash/stat/", publish_allow=None):
     """Prüft den Block "epaper" einer Dashboard-Konfiguration und ergänzt Standardwerte."""
     from . import widgets
 
@@ -66,6 +67,10 @@ def normalize(cfg):
         "invert": bool(cfg.get("invert", False)),
         "font": str(cfg.get("font", "sans")),
         "token": str(cfg.get("token") or ""),
+        "touch": bool(cfg.get("touch", False)),  # Schalten per Token erlauben (Touch-Display)
+        "touch_margin": _int(cfg, "touch_margin", -1, 8, 0, 200),
+        # nach dem Antippen so lange warten, bis das Gerät das Bild neu holt (Rückmeldung per MQTT abwarten)
+        "redraw_ms": _int(cfg, "redraw_ms", -1, 1500, 0, 60000),
         "elements": [],
     }
     if out["rotate"] not in (0, 90, 180, 270):
@@ -93,12 +98,12 @@ def normalize(cfg):
         else:
             n["x"] = _int(e, "x", i)
             n["y"] = _int(e, "y", i)
-        if t in ("text", "value", "time"):
-            n["font_size"] = _int(e, "font_size", i, 16, 6, 400)
-            n["bold"] = bool(e.get("bold", False))
+        if t in ("text", "value", "time", "button", "switch"):
+            n["font_size"] = _int(e, "font_size", i, 20 if t in TOUCH else 16, 6, 400)
+            n["bold"] = bool(e.get("bold", t in TOUCH))
             n["font"] = str(e.get("font", out["font"]))
             _check_font(n["font"], i)
-            n["align"] = str(e.get("align", "left"))
+            n["align"] = str(e.get("align", "center" if t in TOUCH else "left"))
             if n["align"] not in ("left", "center", "right"):
                 raise ValueError("E-Paper-Element %d: 'align' muss left, center oder right sein" % (i + 1))
         if t == "text":
@@ -118,19 +123,21 @@ def normalize(cfg):
             n["unit"] = str(e.get("unit", ""))
             n["stale_after"] = _int(e, "stale_after", i, 0, 0, 10 ** 7)
             n["prefix"] = str(e.get("prefix", ""))
-        if t in ("rect", "icon", "bar", "chart"):
+        if t in TOUCH:
+            _touch_element(n, e, i, command_prefix, publish_allow)
+        if t in ("rect", "icon", "bar", "chart", "button", "switch"):
             n["w"] = _int(e, "w", i, 0 if t == "icon" else None, 0, 4000)
             n["h"] = _int(e, "h", i, 0 if t == "icon" else None, 0, 4000)
         if t == "rect":
             n["fill"] = bool(e.get("fill", False))
             n["width"] = _int(e, "width", i, 1, 1, 50)
-        if t == "icon":
+        if t == "icon" or (t in TOUCH and e.get("icon")):
             name = str(e.get("icon", ""))
             if not name or "/" in name or "\\" in name or name.startswith("."):
                 raise ValueError("E-Paper-Element %d (icon): 'icon' muss ein Dateiname aus Verwaltung > Symbole sein"
                                  % (i + 1))
             n["icon"] = name
-            n["size"] = _int(e, "size", i, n["h"] or 32, 4, 2000)
+            n["size"] = _int(e, "size", i, (n["h"] or 32) if t == "icon" else min(n["h"] // 2, 64), 4, 2000)
             n["threshold"] = _int(e, "threshold", i, 128, 1, 255)
         if t == "bar":
             n["min"] = _opt_num(e, "min", i) if e.get("min") is not None else 0.0
@@ -170,6 +177,124 @@ def normalize(cfg):
                     _int(s, "smooth", i, 0, 0, 24 * 60)
         out["elements"].append(n)
     return out
+
+
+def _touch_element(n, e, i, command_prefix, publish_allow):
+    """Taste (button) oder Schalter (switch) zum Antippen: gleiche Felder wie die Widgets, dazu Fläche w/h."""
+    from . import widgets
+
+    t = n["type"]
+    n["label"] = str(e.get("label", ""))
+    try:
+        n["command_topic"] = widgets._command_topic(n, i, command_prefix)
+    except ValueError:
+        raise ValueError("E-Paper-Element %d (%s): 'name' (Subtopic), 'command_topic' oder 'label' fehlt" % (i + 1, t))
+    if publish_allow is not None and not widgets.publish_allowed(n["command_topic"], publish_allow):
+        raise ValueError("E-Paper-Element %d: Senden auf '%s' ist nicht erlaubt (erlaubt: %s)"
+                         % (i + 1, n["command_topic"], ", ".join(publish_allow)))
+    n["retain"] = bool(e.get("retain", False))
+    n["qos"] = _int(e, "qos", i, 0, 0, 2)
+    n["radius"] = _int(e, "radius", i, 8, 0, 200)
+    n["width"] = _int(e, "width", i, 2, 0, 50)
+    n["source"] = str(e.get("source") or "mqtt")
+    n["json_path"] = e.get("json_path")
+    if t == "button":
+        n.setdefault("payload", "")
+        n["key"] = widgets._reading_key(n, i) or str(e.get("topic") or "")
+    else:
+        n["key"] = widgets._reading_key(n, i) or str(e.get("topic") or n["command_topic"])
+        n["on_value"] = str(e.get("on_value", "ON"))
+        n["off_value"] = str(e.get("off_value", "OFF"))
+        n["payload_on"] = e.get("payload_on", n["on_value"])
+        n["payload_off"] = e.get("payload_off", n["off_value"])
+        n["text_on"] = str(e.get("text_on", "AN"))
+        n["text_off"] = str(e.get("text_off", "AUS"))
+        n["show_text"] = bool(e.get("show_text", not n["label"]))
+
+
+def hit(ep, x, y):
+    """Welches Touch-Element liegt am Punkt (x, y)? Koordinaten wie auf dem Display (also nach "rotate").
+    Liefert (index, element, kasten in Display-Koordinaten) oder None."""
+    W, H = ep["width"], ep["height"]
+    r = ep["rotate"]
+    # Display-Punkt zurück in Zeichen-Koordinaten (Gegenstück zu img.rotate(-rotate) in render())
+    if r == 90:
+        x, y = y, H - 1 - x
+    elif r == 180:
+        x, y = W - 1 - x, H - 1 - y
+    elif r == 270:
+        x, y = W - 1 - y, x
+    best = None
+    m = ep["touch_margin"]
+    for i, e in enumerate(ep["elements"]):
+        if e["type"] not in TOUCH:
+            continue
+        dx = max(e["x"] - x, 0, x - (e["x"] + e["w"] - 1))
+        dy = max(e["y"] - y, 0, y - (e["y"] + e["h"] - 1))
+        d = max(dx, dy)
+        if d <= m and (best is None or d < best[0]):
+            best = (d, i, e)
+    if best is None:
+        return None
+    _, i, e = best
+    return i, e, _box_on_display(ep, e)
+
+
+def _box_on_display(ep, e):
+    W, H = ep["width"], ep["height"]
+    x1, y1, x2, y2 = e["x"], e["y"], e["x"] + e["w"] - 1, e["y"] + e["h"] - 1
+    r = ep["rotate"]
+    if r == 90:
+        x1, y1, x2, y2 = H - 1 - y2, x1, H - 1 - y1, x2
+    elif r == 180:
+        x1, y1, x2, y2 = W - 1 - x2, H - 1 - y2, W - 1 - x1, H - 1 - y1
+    elif r == 270:
+        x1, y1, x2, y2 = y1, W - 1 - x2, y2, W - 1 - x1
+    return {"x": x1, "y": y1, "w": x2 - x1 + 1, "h": y2 - y1 + 1}
+
+
+def _touch(img, draw, e, sources, fill, icon_dir):
+    """Taste/Schalter zeichnen: Rahmen mit runden Ecken, Symbol und Beschriftung. Ein eingeschalteter
+    Schalter wird gefüllt dargestellt (Schrift in der Gegenfarbe)."""
+    from . import widgets
+
+    on = False
+    text = e["label"]
+    if e["type"] == "switch":
+        val, _ = widgets.raw_value(sources, e)
+        on = widgets.is_on(e, val)
+        state = e["text_on"] if on else (e["text_off"] if val is not None else "?")
+        if e["show_text"]:
+            text = (text + " " if text else "") + state
+    elif e.get("key"):
+        s = widgets.state(sources, dict(e, type="value", unit=e.get("unit", ""), decimals=e.get("decimals", 1),
+                                        stale_after=0), 0, 0)
+        if s:
+            text = (text + " " if text else "") + s["t"]
+    box = [e["x"], e["y"], e["x"] + e["w"] - 1, e["y"] + e["h"] - 1]
+    other = 255 - fill
+    if on:
+        draw.rounded_rectangle(box, radius=e["radius"], fill=fill)
+    elif e["width"]:
+        draw.rounded_rectangle(box, radius=e["radius"], outline=fill, width=e["width"])
+    fg = other if on else fill
+    font = _font(e["font"], e["font_size"], e["bold"], icon_dir)
+    cx, cy = e["x"] + e["w"] // 2, e["y"] + e["h"] // 2
+    if e.get("icon"):
+        size = e["size"]
+        ih = size + (4 + e["font_size"] if text else 0)
+        top = cy - ih // 2
+        # Breite vorab unbekannt (Seitenverhältnis): erst in eine Maske zeichnen, dann mittig einsetzen
+        mask = Image.new("L", (e["w"], size), 0)
+        if _icon(mask, dict(e, w=0, x=0, y=0), icon_dir, 255):
+            bbox = mask.getbbox()
+            if bbox:
+                part = mask.crop(bbox)
+                img.paste(fg, (cx - part.width // 2, top + bbox[1]), part)
+        if text:
+            draw.text((cx, top + size + 4), text, font=font, fill=fg, anchor="ma")
+    elif text:
+        draw.text((cx, cy), text, font=font, fill=fg, anchor="mm")
 
 
 def _check_font(name, i):
@@ -423,6 +548,8 @@ def render(ep, sources, icon_dir, chart_data=None):
                             draw.rectangle([e["x"] + 2, e["y"] + 2, e["x"] + 1 + fw, e["y"] + e["h"] - 3], fill=fill)
             elif t == "icon":
                 _icon(img, e, icon_dir, fill)
+            elif t in TOUCH:
+                _touch(img, draw, e, sources, fill, icon_dir)
             elif t == "chart":
                 _chart(img, draw, e, (chart_data or {}).get(i, []), fill, icon_dir)
         except Exception as ex:  # ein kaputtes Element soll nicht das ganze Bild verhindern

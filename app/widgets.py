@@ -193,7 +193,7 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
     _pair_halves(out["widgets"])
     if config.get("epaper") is not None:
         from . import epaper  # E-Paper-Bild (BMP für ESP32), siehe epaper.py
-        out["epaper"] = epaper.normalize(config["epaper"])
+        out["epaper"] = epaper.normalize(config["epaper"], command_prefix, publish_allow)
     return out
 
 

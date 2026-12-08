@@ -48,6 +48,11 @@ ul.dashlist a { display: block; padding: 10px 4px; font-size: 18px; }
 .card.stale .val, .card.stale img.gauge { opacity: 0.45; }
 img.gauge { display: block; margin: 0 auto; max-width: 100%; }
 img.chart { display: block; width: 100%; height: auto; }
+.card.image { text-align: center; }
+.card.image.al-left { text-align: left; }
+.card.image.al-right { text-align: right; }
+img.image { display: inline-block; vertical-align: top; max-width: 100%; border: 0; }
+img.image.exact { height: auto; } /* Server liefert genau die Größe: in schmalen Karten verhältnistreu verkleinern */
 .card.chart { padding: 6px !important; } /* dash.js rechnet mit genau diesem Abstand */
 
 .track { height: 12px; margin-top: 8px; overflow: hidden; -webkit-border-radius: 6px; border-radius: 6px; }

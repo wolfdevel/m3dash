@@ -9,7 +9,7 @@ from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redi
 
 from werkzeug.security import safe_join
 
-from . import epaper, render, widgets
+from . import epaper, extimg, render, widgets
 from .auth import check_csrf, csrf_token, current_user, login_required, theme_for
 
 bp = Blueprint("views", __name__)
@@ -36,6 +36,7 @@ def inject():
     return {
         "user": u,
         "csrf_token": csrf_token,
+        "image_src": widgets.image_src,
         "theme": theme_for(u),
         "nav": current_app.store.dashboards_for(u) if u else [],
     }
@@ -225,6 +226,35 @@ def chart_png(dash_id, idx):
     png = render.chart(lambda: _load_series(w), w, _img_theme(), width=width, height=w["height"],
                        cache_key=key, ttl=current_app.cfg.CHART_CACHE_SECONDS)
     return _png(png, current_app.cfg.CHART_CACHE_SECONDS)
+
+
+@bp.route("/img/ext/<int:dash_id>/<int:idx>")
+@login_required
+def image_proxy(dash_id, idx):
+    """Widget "image" mit "proxy": true. Der Server lädt das Bild, bringt es auf img_width × img_height und
+    liefert es für E-Ink in Graustufen. Die Bildadresse (ggf. mit Zugangsdaten) sieht der Browser nie."""
+    row, cfg = load_dashboard(dash_id=dash_id)
+    if idx >= len(cfg["widgets"]) or cfg["widgets"][idx]["type"] != "image":
+        abort(404)
+    w = cfg["widgets"][idx]
+    if not w["proxy"]:
+        abort(404)
+    th = _img_theme()
+    ttl = w["refresh"] or 300
+    try:
+        img = extimg.load(w["url"], os.path.join(current_app.cfg.DATA_DIR, "icons"), ttl, w["verify_tls"])
+        if not (w["img_width"] or w["img_height"]) and max(img.size) > 1600:
+            img.thumbnail((1600, 1600))
+        bg = render.THEMES[th]["bg"]
+        rgb = tuple(int(bg[k:k + 2], 16) for k in (1, 3, 5))
+        img = extimg.fit(img, w["img_width"], w["img_height"], w["fit"], rgb + (0,))
+        data, mime = extimg.encode(img, gray=(th == "eink"), bg=rgb)
+    except Exception as e:
+        current_app.logger.warning("Bild-Widget %d/%d: %s", dash_id, idx, e)
+        abort(502)
+    resp = Response(data, mimetype=mime)
+    resp.headers["Cache-Control"] = "private, max-age=%d" % min(ttl, 3600)
+    return resp
 
 
 def _load_series(w):

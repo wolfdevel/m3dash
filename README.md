@@ -119,7 +119,7 @@ Verwaltung → Dashboards → *Neues Dashboard*. Die Konfiguration ist JSON; ein
 vorausgefüllt (auch in `examples/wohnzimmer.json`), eine Kurzreferenz steht unter dem Editor.
 Unter *MQTT-Topics* sieht man alle Topics mit ihrem letzten Wert, um Topics und `json_path` zu finden.
 
-Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`. Für E-Paper-Displays am
+Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`, `image`. Für E-Paper-Displays am
 ESP32 gibt es zusätzlich den Block `"epaper"` (siehe [E-Paper-Display mit ESP32](#e-paper-display-mit-esp32-bmprohdaten)).
 
 Diagramme: Jede Serie kann ihren eigenen Stil haben (`"style"`: `line`, `step`, `area`, `bar`, `points`) und mit
@@ -133,6 +133,34 @@ bricht bei langen Namen in mehrere Zeilen um), `inside` (mit Rahmen, freie Stell
 
 Diagramme auf dem Kindle: Flächen werden im E-Ink-Modus nur hellgrau hinterlegt, und
 `"font_size"` stellt die Schrift im Diagramm ein. Das Bild wird in der tatsächlichen Breite der Karte gerendert.
+
+### Bilder per URL
+
+Das Widget `image` zeigt ein Bild von einer Adresse an, z.B. eine Wetterkarte, einen Kamera-Schnappschuss oder ein
+Bild aus FHEM, in vorgegebener Größe:
+
+```json
+{"type": "image", "label": "Regenradar", "url": "https://example.org/radar.png",
+ "img_width": 400, "img_height": 300, "fit": "contain", "refresh": 300, "width": 2}
+```
+
+| Feld | Wirkung |
+|---|---|
+| `url` | Bildadresse (`http://` oder `https://`) oder Dateiname eines Bildes aus Verwaltung → Symbole |
+| `img_width`, `img_height` | Breite und Höhe in Pixeln. Nur eins davon angegeben: das andere ergibt sich aus dem Seitenverhältnis. Ist die Karte schmaler, wird das Bild verkleinert |
+| `fit` | `contain` (Standard, ganzes Bild sichtbar, Rand bleibt frei), `cover` (füllt die Fläche, Überstand wird abgeschnitten), `fill` (verzerrt auf genau diese Größe) |
+| `refresh` | alle so viele Sekunden neu laden (z.B. Kamera), Standard 0 = nur beim Seitenaufruf |
+| `proxy: true` | der Server lädt das Bild, skaliert es und liefert es aus (siehe unten) |
+| `verify_tls: false` | mit `proxy`: selbst signierte Zertifikate im Heimnetz akzeptieren |
+
+`"width"` bleibt wie bei allen Widgets die Breite in Spalten, `"height"` die Mindesthöhe der Karte.
+
+Ohne `proxy` lädt der Browser das Bild direkt von der Quelle. Mit `"proxy": true` holt es der Dashboard-Server,
+bringt es auf genau `img_width` × `img_height` und liefert es für das E-Ink-Theme in Graustufen. Das lohnt sich für
+den Kindle und alte Tablets (kein `object-fit`, oft kein aktuelles TLS), für Quellen, die nur der Server erreicht
+(Kamera im internen Netz), und für Adressen mit Zugangsdaten wie `http://benutzer:passwort@kamera/snapshot.jpg`:
+dann ist `proxy` automatisch an, und die Zugangsdaten gelangen nie in den Browser. Der Server merkt sich ein
+geladenes Bild für `refresh` Sekunden (ohne `refresh` 5 Minuten).
 
 ### Größen und Symbole
 
@@ -224,6 +252,7 @@ schwarzen Fläche):
 | `line` | `x1`, `y1`, `x2`, `y2`, `width` |
 | `rect` | `w`, `h`, `width` (Rahmenstärke), `fill: true` (gefüllt) |
 | `icon` | `icon` (Dateiname aus Verwaltung → Symbole, PNG/GIF/SVG), `size` (Höhe), `threshold` (ab welcher Helligkeit weiß, Standard 128) |
+| `image` | Bild per URL (`http(s)://…` oder Dateiname aus Verwaltung → Symbole), `w`, `h` (eins davon reicht, das andere folgt aus dem Seitenverhältnis), `fit` (`contain`/`cover`/`fill`), `dither` (Standard an: Fotos mit Punktraster, für Grafiken `false`), `threshold` (bei `dither: false`, Standard 128), `invert`, `refresh` (Sekunden, so lange gilt das geladene Bild, Standard 300), `verify_tls: false` |
 | `bar` | Füllstand: Quelle wie `value`, `w`, `h`, `min`, `max`, `vertical: true` |
 | `chart` | Verlauf aus der FHEM-Datenbank: `w`, `h`, `hours`, `series` (`source` "GERÄT:READING", `style` `line`/`step`/`dotted`/`area`, `width`, `axis` `left`/`right`, `minmax: false`), `ymin`/`ymax`, `y2min`/`y2max`, `minmax` (Höchst-/Tiefstwert markieren, Standard an), `grid_hours` (Punktlinien zu vollen Stunden), `smooth` (gleitender Mittelwert in Minuten), `frame`, `font_size`, `decimals` |
 

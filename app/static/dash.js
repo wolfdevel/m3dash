@@ -112,6 +112,22 @@
   }
   sizeCharts();
 
+  /* Bilder mit "refresh" (z.B. Kamera-Schnappschuss) regelmäßig neu laden */
+  function refreshImages() {
+    var imgs = document.getElementsByTagName("img"), j, every, now = new Date().getTime();
+    for (j = 0; j < imgs.length; j++) {
+      every = parseInt(imgs[j].getAttribute("data-every"), 10);
+      if (every > 0) {
+        if (!imgs[j].lastLoad) { imgs[j].lastLoad = now; }
+        if (now - imgs[j].lastLoad >= every * 1000) {
+          imgs[j].lastLoad = now;
+          imgs[j].src = imgs[j].getAttribute("data-url") + now;
+        }
+      }
+    }
+  }
+  setInterval(refreshImages, 5000);
+
   var forms = document.getElementsByTagName("form"), i;
   for (i = 0; i < forms.length; i++) {
     if (/(^| )act( |$)/.test(forms[i].className)) { bind(forms[i]); }

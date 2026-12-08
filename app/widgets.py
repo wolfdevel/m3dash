@@ -10,7 +10,8 @@ import time
 from paho.mqtt.client import topic_matches_sub
 
 CHART_STYLES = ("line", "step", "area", "bar", "points")
-TYPES = ("heading", "value", "text", "gauge", "bar", "switch", "button", "chart")
+TYPES = ("heading", "value", "text", "gauge", "bar", "switch", "button", "chart", "image")
+IMAGE_FITS = ("contain", "cover", "fill")
 SIZES = ("xs", "s", "m", "l", "xl")
 # Standard-Symbolgröße (px) je Größenstufe
 ICON_SIZES = {"xs": 24, "s": 36, "m": 48, "l": 64, "xl": 80}
@@ -170,6 +171,8 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
             n["retain"] = bool(n.get("retain", False))
             n["qos"] = int(n.get("qos", 0))
             n["confirm"] = bool(n.get("confirm", False))
+        if t == "image":
+            _image(n, i, out["icon_base"])
         if t == "chart":
             series = n.get("series")
             if isinstance(series, str):
@@ -195,6 +198,42 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
         from . import epaper  # E-Paper-Bild (BMP für ESP32), siehe epaper.py
         out["epaper"] = epaper.normalize(config["epaper"], command_prefix, publish_allow)
     return out
+
+
+def _image(n, i, icon_base):
+    """Widget "image": Bild per URL mit vorgegebener Breite/Höhe. Mit "proxy": true lädt und skaliert der
+    Server das Bild (für Kindle/alte Browser, interne Kameras, Zugangsdaten in der URL)."""
+    url = str(n.get("url") or "").strip()
+    if not url:
+        raise ValueError("Widget %d (image): 'url' fehlt" % (i + 1))
+    if not re.match(r"^https?://", url, re.I):
+        if re.match(r"^[a-z][a-z0-9+.-]*:", url, re.I):
+            raise ValueError("Widget %d (image): 'url' muss mit http:// oder https:// beginnen" % (i + 1))
+        url = _icon_url(url, icon_base, i)  # eigenes Bild aus Verwaltung > Symbole
+        if not url.startswith("/"):
+            raise ValueError("Widget %d (image): 'url' muss mit http:// oder https:// beginnen" % (i + 1))
+    n["url"] = url
+    n["img_width"] = _int(n.get("img_width", 0), "img_width", i, 0, 4000)
+    n["img_height"] = _int(n.get("img_height", 0), "img_height", i, 0, 4000)
+    n["fit"] = str(n.get("fit", "contain"))
+    if n["fit"] not in IMAGE_FITS:
+        raise ValueError("Widget %d (image): 'fit' muss einer der Werte %s sein" % (i + 1, ", ".join(IMAGE_FITS)))
+    n["refresh"] = _int(n.get("refresh", 0), "refresh", i, 0, 86400)
+    if 0 < n["refresh"] < 5:
+        n["refresh"] = 5
+    has_login = bool(re.match(r"^https?://[^/@]+@", url, re.I))
+    # Zugangsdaten in der URL nie an den Browser geben: dann lädt immer der Server
+    n["proxy"] = bool(n.get("proxy", False)) or has_login
+    if n["proxy"] and url.startswith("/") and not url.startswith("/icons/"):
+        raise ValueError("Widget %d (image): mit 'proxy' nur http(s)-Adressen oder Bilder aus /icons/" % (i + 1))
+    n["verify_tls"] = bool(n.get("verify_tls", True))
+
+
+def image_src(w, dash_id, idx, theme):
+    """Adresse für das <img> eines Bild-Widgets (ohne Zeitstempel zum Neuladen)."""
+    if w["proxy"]:
+        return "/img/ext/%d/%d?th=%s" % (dash_id, idx, theme)
+    return w["url"]
 
 
 def _pair_halves(ws):
@@ -247,7 +286,7 @@ def check_sources(config, kinds):
         from . import epaper
         epaper.check_sources(config["epaper"], kinds)
     for i, w in enumerate(config["widgets"]):
-        if w["type"] == "heading" or (w["type"] == "button" and not w.get("key")):
+        if w["type"] in ("heading", "image") or (w["type"] == "button" and not w.get("key")):
             continue
         name = w["source"]
         if name not in kinds:
@@ -310,7 +349,7 @@ def raw_value(sources, w):
 def state(sources, w, idx, dash_id, theme="light"):
     """Zustand eines Widgets für Anzeige/Polling: dict mit t (Text), c (CSS-Klasse), p (Prozent), i (Bild)."""
     t = w["type"]
-    if t in ("heading", "chart"):
+    if t in ("heading", "chart", "image"):
         return None
     if t == "button" and not w.get("key"):
         return None

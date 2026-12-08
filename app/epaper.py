@@ -13,7 +13,7 @@ import time
 import matplotlib
 from PIL import Image, ImageDraw, ImageFont
 
-ELEMENTS = ("text", "value", "time", "line", "rect", "icon", "bar", "chart", "button", "switch")
+ELEMENTS = ("text", "value", "time", "line", "rect", "icon", "image", "bar", "chart", "button", "switch")
 TOUCH = ("button", "switch")  # Elemente, die per Touch etwas schalten
 FORMATS = ("bmp", "png", "bin")
 SERIES_STYLES = ("line", "step", "dotted", "area")
@@ -125,9 +125,11 @@ def normalize(cfg, command_prefix="m3dash/stat/", publish_allow=None):
             n["prefix"] = str(e.get("prefix", ""))
         if t in TOUCH:
             _touch_element(n, e, i, command_prefix, publish_allow)
-        if t in ("rect", "icon", "bar", "chart", "button", "switch"):
-            n["w"] = _int(e, "w", i, 0 if t == "icon" else None, 0, 4000)
-            n["h"] = _int(e, "h", i, 0 if t == "icon" else None, 0, 4000)
+        if t in ("rect", "icon", "image", "bar", "chart", "button", "switch"):
+            n["w"] = _int(e, "w", i, 0 if t in ("icon", "image") else None, 0, 4000)
+            n["h"] = _int(e, "h", i, 0 if t in ("icon", "image") else None, 0, 4000)
+        if t == "image":
+            _image_element(n, e, i)
         if t == "rect":
             n["fill"] = bool(e.get("fill", False))
             n["width"] = _int(e, "width", i, 1, 1, 50)
@@ -177,6 +179,50 @@ def normalize(cfg, command_prefix="m3dash/stat/", publish_allow=None):
                     _int(s, "smooth", i, 0, 0, 24 * 60)
         out["elements"].append(n)
     return out
+
+
+def _image_element(n, e, i):
+    """Bild per URL (z.B. Wetterkarte, Kamera): der Server lädt es, skaliert auf w×h und rastert es auf
+    Schwarz-Weiß, Fotos mit Fehlerdiffusion ("dither", Standard), Grafiken besser mit "dither": false."""
+    from . import extimg
+
+    url = str(e.get("url") or "").strip()
+    if not url:
+        raise ValueError("E-Paper-Element %d (image): 'url' fehlt" % (i + 1))
+    if not extimg.is_remote(url):
+        name = url[len("/icons/"):] if url.startswith("/icons/") else url
+        if not name or "/" in name or "\\" in name or name.startswith(".") or ":" in name:
+            raise ValueError("E-Paper-Element %d (image): 'url' muss mit http:// oder https:// beginnen oder ein "
+                             "Dateiname aus Verwaltung > Symbole sein" % (i + 1))
+    if not (n["w"] or n["h"]):
+        raise ValueError("E-Paper-Element %d (image): 'w' und/oder 'h' angeben" % (i + 1))
+    n["url"] = url
+    n["fit"] = str(e.get("fit", "contain"))
+    if n["fit"] not in extimg.FITS:
+        raise ValueError("E-Paper-Element %d (image): 'fit' muss einer der Werte %s sein"
+                         % (i + 1, ", ".join(extimg.FITS)))
+    n["dither"] = bool(e.get("dither", True))
+    n["threshold"] = _int(e, "threshold", i, 128, 1, 255)
+    n["invert"] = bool(e.get("invert", False))
+    n["refresh"] = _int(e, "refresh", i, 300, 5, 86400)  # so lange gilt das geladene Bild
+    n["verify_tls"] = bool(e.get("verify_tls", True))
+
+
+def _image(img, e, icon_dir):
+    from . import extimg
+
+    src = extimg.load(e["url"], icon_dir, e["refresh"], e["verify_tls"])
+    src = extimg.fit(src, e["w"], e["h"], e["fit"])
+    gray = extimg.flatten(src).convert("L")
+    if e["invert"]:
+        gray = gray.point(lambda p: 255 - p)
+    if e["dither"]:
+        bw = gray.convert("1").convert("L")  # Floyd-Steinberg
+    else:
+        bw = gray.point(lambda p: 255 if p >= e["threshold"] else 0)
+    # nur dort zeichnen, wo das Bild nicht durchsichtig ist (Rand bei "contain", transparente PNGs)
+    mask = src.getchannel("A").point(lambda p: 255 if p >= 128 else 0)
+    img.paste(bw, (e["x"], e["y"]), mask)
 
 
 def _touch_element(n, e, i, command_prefix, publish_allow):
@@ -548,6 +594,8 @@ def render(ep, sources, icon_dir, chart_data=None):
                             draw.rectangle([e["x"] + 2, e["y"] + 2, e["x"] + 1 + fw, e["y"] + e["h"] - 3], fill=fill)
             elif t == "icon":
                 _icon(img, e, icon_dir, fill)
+            elif t == "image":
+                _image(img, e, icon_dir)
             elif t in TOUCH:
                 _touch(img, draw, e, sources, fill, icon_dir)
             elif t == "chart":

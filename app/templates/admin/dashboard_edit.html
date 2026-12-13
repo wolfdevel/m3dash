@@ -27,6 +27,11 @@
             "size": "xs" | "s" | "m" | "l" | "xl"  (Standardgröße aller Widgets, Standard m)
             "frame": false  (Widgets ohne Rahmen/Hintergrund)   "icon_base" (Standard /icons/)
             "mobile_stack": false  (auf schmalen Handys nicht untereinander stapeln)
+            "clock": {...}  Zeitanzeige in der Kopfzeile (als Uhr nutzbar):
+               "format" (strftime, Standard "%H:%M:%S", z.B. "%a %d.%m.%Y %H:%M"; %A/%a/%B/%b auf Deutsch)
+               "prefix" (Standard "Stand ", "" = ohne)   "size" ("title" = wie Dashboard-Name, oder Pixel)
+               "font" (CSS-Schrift, z.B. "Georgia, serif")   "bold": true
+               Kurzform: "clock": "%H:%M"   Aktualisiert wird mit "refresh" (E-Ink ×3)
 
 Quelle:        "source" (Name unter Verwaltung > Quellen, Standard "mqtt", bei Diagrammen "fhem")
                MQTT: "topic"   FHEM-Datenbank (Tabelle current): "device" + "reading" oder "reading": "GERÄT:READING"

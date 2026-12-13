@@ -58,7 +58,7 @@
         if (src) { imgs[i].src = src + "&t=" + data.cb; }
       }
     }
-    setText($("stamp"), "Stand " + data.now + (data.mqtt ? "" : " · MQTT getrennt"));
+    setText($("stamp"), data.now + (data.mqtt ? "" : " · MQTT getrennt"));
     $("stamp").className = data.mqtt ? "stamp" : "stamp bad";
   }
 

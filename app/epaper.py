@@ -570,7 +570,7 @@ def render(ep, sources, icon_dir, chart_data=None):
             elif t == "text":
                 _text(draw, e, e["text"], fill, icon_dir)
             elif t == "time":
-                _text(draw, e, time.strftime(e["format"]), fill, icon_dir)
+                _text(draw, e, widgets.strftime_de(e["format"]), fill, icon_dir)
             elif t == "value" and e["kind"] == "value":
                 s = widgets.state(sources, e, i, 0)
                 _text(draw, e, e["prefix"] + s["t"], fill, icon_dir)

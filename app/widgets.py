@@ -27,6 +27,70 @@ DEFAULTS = {
 }
 
 
+# Zeitanzeige in der Kopfzeile ("Stand ..."), je Dashboard änderbar über den Block "clock"
+CLOCK_DEFAULTS = {"format": "%H:%M:%S", "prefix": "Stand ", "size": None, "font": "", "bold": False}
+_DAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+_MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+           "November", "Dezember")
+# Schriftnamen für CSS: nur Buchstaben, Ziffern, Leerzeichen, Komma, Bindestrich und Anführungszeichen
+_FONT_RE = re.compile(r"^[A-Za-z0-9 ,'\"_-]{0,120}$")
+
+
+def strftime_de(fmt, t=None):
+    """time.strftime mit deutschen Tages- und Monatsnamen (%A %a %B %b), unabhängig vom Locale des Containers."""
+    t = time.localtime() if t is None else t
+    fmt = (fmt.replace("%%", "\0").replace("%A", _DAYS[t.tm_wday]).replace("%a", _DAYS[t.tm_wday][:2])
+           .replace("%B", _MONTHS[t.tm_mon - 1]).replace("%b", _MONTHS[t.tm_mon - 1][:3]).replace("\0", "%%"))
+    return time.strftime(fmt, t)
+
+
+def clock_text(cfg):
+    """Text der Zeitanzeige in der Kopfzeile, z.B. "Stand 14:05:09"."""
+    c = cfg.get("clock") or CLOCK_DEFAULTS
+    return c["prefix"] + strftime_de(c["format"])
+
+
+def _clock(c):
+    """Prüft den Block "clock" (Zeitanzeige in der Kopfzeile)."""
+    if c is None:
+        return dict(CLOCK_DEFAULTS)
+    if isinstance(c, str):  # Kurzform: nur das Format
+        c = {"format": c}
+    if not isinstance(c, dict):
+        raise ValueError("'clock' muss ein Objekt oder ein Format-Text sein")
+    n = dict(CLOCK_DEFAULTS)
+    n.update(c)
+    n["format"] = str(n["format"])
+    n["prefix"] = str(n["prefix"] if n["prefix"] is not None else "")
+    try:
+        strftime_de(n["format"])
+    except ValueError as ex:
+        raise ValueError("'clock': ungültiges 'format' (%s)" % ex)
+    if n["size"] not in (None, "", "title"):
+        try:
+            n["size"] = int(n["size"])
+        except (TypeError, ValueError):
+            raise ValueError("'clock': 'size' muss eine Zahl (Pixel) oder \"title\" sein")
+        if not 6 <= n["size"] <= 200:
+            raise ValueError("'clock': 'size' muss zwischen 6 und 200 liegen")
+    n["font"] = str(n["font"] or "")
+    if not _FONT_RE.match(n["font"]):
+        raise ValueError("'clock': 'font' darf nur Schriftnamen enthalten (Buchstaben, Ziffern, Komma, Anführungszeichen)")
+    n["bold"] = bool(n["bold"])
+    # fertiges CSS für die Kopfzeile; "title" = gleiche Schrift wie der Dashboard-Name
+    css = ""
+    if n["size"] == "title":
+        css += "font-size:20px;font-weight:bold;margin-left:0;padding:6px 8px 6px 2px;"
+    elif n["size"]:
+        css += "font-size:%dpx;" % n["size"]
+    if n["bold"]:
+        css += "font-weight:bold;"
+    if n["font"]:
+        css += "font-family:%s;" % n["font"]
+    n["css"] = css
+    return n
+
+
 def _num(v, name, wi):
     try:
         return float(v)
@@ -93,6 +157,7 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
         "frame": bool(config.get("frame", True)),
         "mobile_stack": bool(config.get("mobile_stack", True)),
         "icon_base": str(config.get("icon_base", "/icons/")),
+        "clock": _clock(config.get("clock")),
         "widgets": [],
     }
     if not 1 <= out["columns"] <= 12:

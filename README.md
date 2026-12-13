@@ -194,6 +194,28 @@ Ein kompaktes Beispiel im Stil eines FHEM-Kindle-Dashboards steht in `examples/k
 
 ![Kompaktes Dashboard auf dem Kindle](docs/screenshot-kindle-kompakt.png)
 
+### Uhr in der Kopfzeile
+
+Die Zeitanzeige neben dem Dashboard-Namen („Stand 14:05:09“) lässt sich je Dashboard mit dem Block `"clock"`
+umstellen, etwa als Uhr in gleicher Größe wie der Name:
+
+```json
+"clock": {"format": "%a %d.%m.%Y %H:%M", "prefix": "", "size": "title"}
+```
+
+| Option | Standard | Wirkung |
+|---|---|---|
+| `"format"` | `"%H:%M:%S"` | Format wie bei `strftime`, z.B. `%Y-%m-%d %H:%M`; `%A`/`%a` (Wochentag) und `%B`/`%b` (Monat) auf Deutsch |
+| `"prefix"` | `"Stand "` | Text davor, `""` = ohne |
+| `"size"` | klein (12 px) | `"title"` = gleiche Schrift wie der Dashboard-Name (20 px, fett), oder Pixel (6–200) |
+| `"font"` | Schrift der Seite | CSS-Schrift, z.B. `"Georgia, serif"` oder `"Courier New, monospace"` |
+| `"bold"` | `false` | fett |
+
+Kurzform nur für das Format: `"clock": "%H:%M"`. Die Anzeige wird bei jeder Abfrage (`"refresh"`, auf E-Ink ×3)
+neu gesetzt; Sekunden im Format lohnen sich daher nur bei kurzem `"refresh"`. Die Uhrzeit kommt vom Server
+(Zeitzone über `TZ` im Container). Im E-Paper-Bild gibt es dafür das Element `"time"` mit eigenem `"format"`;
+auch dort erscheinen Wochentag und Monat jetzt auf Deutsch.
+
 ## E-Paper-Display mit ESP32 (BMP/Rohdaten)
 
 Ein Dashboard kann zusätzlich (oder nur) einen Block `"epaper"` haben. Daraus zeichnet der Server ein reines

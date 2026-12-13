@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ dash.title }}{% endblock %}
 {% block head %}<noscript><meta http-equiv="refresh" content="{{ refresh }}"></noscript>{% endblock %}
-{% block stamp %}<span class="stamp" id="stamp">Stand {{ now }}</span><span id="msg"></span>{% endblock %}
+{% block stamp %}<span class="stamp" id="stamp"{% if clock.css %} style="{{ clock.css }}"{% endif %}>{{ now }}</span><span id="msg"></span>{% endblock %}
 {% block body %}
 {#- Zwischen den Zellen darf kein Leerraum stehen: ältere Browser (Kindle) haben eine Mindestschriftgröße,
     dann hilft font-size:0 nicht und die letzte Zelle einer Reihe rutscht in die nächste Zeile. #}
@@ -49,5 +49,5 @@
 <script type="text/javascript">
 var DASH = {state: "{{ url_for('views.dashboard_state', slug=dash.slug) }}", refresh: {{ refresh }}, csrf: "{{ csrf_token() }}", cb: {{ chart_bucket }}};
 </script>
-<script type="text/javascript" src="{{ url_for('static', filename='dash.js') }}?v=3"></script>
+<script type="text/javascript" src="{{ url_for('static', filename='dash.js') }}?v=4"></script>
 {% endblock %}

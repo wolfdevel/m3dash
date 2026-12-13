@@ -112,13 +112,13 @@ def dashboard(slug):
     if cfg.get("epaper") and not cfg["widgets"]:
         touchable = any(e["type"] in epaper.TOUCH for e in cfg["epaper"]["elements"])
         return render_template("epaper.html", dash=row, ep=cfg["epaper"], refresh=max(30, cfg["refresh"]),
-                               touchable=touchable,
-                               now=time.strftime("%H:%M:%S"))
+                               touchable=touchable, now=widgets.clock_text(cfg), clock=cfg["clock"],
+                               t=int(time.time()))
     th = theme_for(current_user())
     refresh = cfg["refresh"] * (3 if th == "eink" else 1)  # E-Ink: seltener, schont Akku und Display
     states = [widgets.state(current_app.sources, w, i, row["id"], th) for i, w in enumerate(cfg["widgets"])]
     return render_template("dashboard.html", dash=row, cfg=cfg, states=states, refresh=refresh,
-                           chart_bucket=_chart_bucket(cfg), now=time.strftime("%H:%M:%S"),
+                           chart_bucket=_chart_bucket(cfg), now=widgets.clock_text(cfg), clock=cfg["clock"],
                            can_act=current_user()["role"] in ("operator", "admin"))
 
 
@@ -136,7 +136,7 @@ def dashboard_state(slug):
         s = widgets.state(current_app.sources, w, i, row["id"], th)
         if s is not None:
             out[str(i)] = s
-    return jsonify({"w": out, "now": time.strftime("%H:%M:%S"), "cb": _chart_bucket(cfg),
+    return jsonify({"w": out, "now": widgets.clock_text(cfg), "cb": _chart_bucket(cfg),
                     "mqtt": current_app.mqtt.connected})
 
 

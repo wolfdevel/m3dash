@@ -1,0 +1,9 @@
+#!/bin/sh
+# Autostart fuer das m3dash-Display, gehoert nach /etc/init.d/onlinescreensaver
+SCRIPT=/mnt/base-us/extensions/onlinescreensaver/bin/scheduler.sh
+case "$1" in
+	start) [ -f $SCRIPT ] && /bin/sh $SCRIPT & ;;
+	stop) ps ax | grep "/tmp/m3dash.sh" | grep -v grep | awk '{print $1}' | xargs kill 2>/dev/null ;;
+	*) echo "Aufruf: $0 {start|stop}" ;;
+esac
+exit 0

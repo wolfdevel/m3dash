@@ -315,6 +315,8 @@ Arduino-Sketch liegt in [wolfdevel/m3dash_epd_t5](https://github.com/wolfdevel/m
 Der Arduino-Sketch für einen **Wemos/LOLIN D1 mini (ESP8266)** mit Waveshare 4,2" (400×300) liegt im eigenen
 Repository [wolfdevel/m3dash_epd](https://github.com/wolfdevel/m3dash_epd) (Verdrahtung und Einrichtung im dortigen README).
 
+Das Script für einen **Kindle 4** (WLAN, Bildabruf, Akkumeldung, Autostart) liegt im Ordner [kindle](kindle/README.md).
+
 Verläufe glätten: `"smooth": 30` am `chart` (oder an einer einzelnen Serie) bildet einen gleitenden Mittelwert
 über 30 Minuten. Das nimmt Sensorrauschen und die Treppen heraus, die bei 0,1-Grad-Schritten auf wenigen Pixeln
 Höhe entstehen. Die Min/Max-Markierung bezieht sich dann auf die geglättete Kurve.

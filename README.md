@@ -234,6 +234,11 @@ geht es immer. Die Seite des Dashboards (`/d/<kurzname>`) zeigt eine vergrößer
 fertigen Adressen. Jede Antwort hat ein `ETag`: schickt der ESP32 es als `If-None-Match` mit, kommt
 `304 Not Modified`, solange sich das Bild nicht geändert hat, und das Display muss nicht neu zeichnen.
 
+**Akkustand melden:** Hängt das Gerät beim Abruf mit Token `&batt=80` und optional `&charging=0` oder `1` an, sendet
+m3dash die Werte per MQTT (retained) an `m3dash/stat/<kurzname>/battery` und `m3dash/stat/<kurzname>/charging`
+(Präfix aus `MQTT_COMMAND_PREFIX`). Damit lässt sich z.B. eine schaltbare Steckdose zum Laden steuern, und der Stand
+kann als `value` mit diesem Topic im Bild stehen.
+
 ```json
 {
   "widgets": [],

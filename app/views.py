@@ -295,9 +295,10 @@ def _epaper(slug):
     return row, ep, bool(ep["token"] and token and secrets.compare_digest(token, ep["token"]))
 
 
-def _device_status(slug):
+def _device_status(slug, ep):
     """Geräte (z.B. Kindle) hängen beim Bildabruf ihren Akkustand an: &batt=0..100 und optional &charging=0|1.
-    Weitergegeben wird er per MQTT (retained) an <Präfix><kurzname>/battery bzw. /charging. Ungültige Werte
+    Weitergegeben wird er per MQTT (retained) an "battery_topic"/"charging_topic" aus dem Block "epaper",
+    ohne Angabe an <Präfix><kurzname>/battery bzw. /charging. Ungültige Werte
     werden ignoriert, und ein Fehler beim Senden verhindert nie das Bild."""
     status = {}
     batt = request.args.get("batt", type=int)
@@ -309,7 +310,7 @@ def _device_status(slug):
     if not status or broker is None or not broker.connected:
         return
     for name, value in status.items():
-        topic = "%s%s/%s" % (current_app.cfg.MQTT_COMMAND_PREFIX, slug, name)
+        topic = ep[name + "_topic"] or "%s%s/%s" % (current_app.cfg.MQTT_COMMAND_PREFIX, slug, name)
         if widgets.publish_allowed(topic, current_app.cfg.MQTT_PUBLISH_ALLOW):
             try:
                 broker.publish(topic, value, retain=True)
@@ -331,7 +332,7 @@ def epaper_image(slug, fmt):
         if not current_app.store.can_view(u, row["id"]):
             abort(403)
     if token_ok:
-        _device_status(slug)
+        _device_status(slug, ep)
     ttl = current_app.cfg.CHART_CACHE_SECONDS
     charts = {}
     for i, e in enumerate(ep["elements"]):

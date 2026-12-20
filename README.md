@@ -237,7 +237,9 @@ fertigen Adressen. Jede Antwort hat ein `ETag`: schickt der ESP32 es als `If-Non
 **Akkustand melden:** Hängt das Gerät beim Abruf mit Token `&batt=80` und optional `&charging=0` oder `1` an, sendet
 m3dash die Werte per MQTT (retained) an `m3dash/stat/<kurzname>/battery` und `m3dash/stat/<kurzname>/charging`
 (Präfix aus `MQTT_COMMAND_PREFIX`). Damit lässt sich z.B. eine schaltbare Steckdose zum Laden steuern, und der Stand
-kann als `value` mit diesem Topic im Bild stehen.
+kann als `value` mit diesem Topic im Bild stehen. Andere Topics lassen sich je Dashboard im Block `"epaper"` festlegen,
+z.B. `"battery_topic": "m3dash/stat/flur/akku"` und `"charging_topic": "m3dash/stat/flur/laedt"`. Sie müssen zu
+`MQTT_PUBLISH_ALLOW` passen.
 
 ```json
 {

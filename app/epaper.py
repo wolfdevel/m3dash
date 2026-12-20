@@ -71,8 +71,16 @@ def normalize(cfg, command_prefix="m3dash/stat/", publish_allow=None):
         "touch_margin": _int(cfg, "touch_margin", -1, 8, 0, 200),
         # nach dem Antippen so lange warten, bis das Gerät das Bild neu holt (Rückmeldung per MQTT abwarten)
         "redraw_ms": _int(cfg, "redraw_ms", -1, 1500, 0, 60000),
+        # Topics für Akkustand/Ladezustand des Geräts (&batt, &charging); leer = <Präfix><kurzname>/battery bzw. /charging
+        "battery_topic": str(cfg.get("battery_topic") or "").strip(),
+        "charging_topic": str(cfg.get("charging_topic") or "").strip(),
         "elements": [],
     }
+    for k in ("battery_topic", "charging_topic"):
+        if re.search(r"[+#\s]", out[k]) or out[k].startswith("/") or out[k].endswith("/"):
+            raise ValueError("epaper: '%s' muss ein Topic ohne +, # und Leerzeichen sein" % k)
+        if out[k] and publish_allow is not None and not widgets.publish_allowed(out[k], publish_allow):
+            raise ValueError("epaper: Senden auf '%s' ist nicht erlaubt (erlaubt: %s)" % (out[k], ", ".join(publish_allow)))
     if out["rotate"] not in (0, 90, 180, 270):
         raise ValueError("epaper: 'rotate' muss 0, 90, 180 oder 270 sein")
     if out["token"] and not re.match(r"^[A-Za-z0-9_-]{16,128}$", out["token"]):

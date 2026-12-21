@@ -12,10 +12,19 @@
     <label for="s">Kurzname für die URL (leer = aus Titel)</label><input type="text" id="s" name="slug" value="{{ form.slug }}" autocapitalize="off">
     <label for="o">Sortierung</label><input type="number" id="o" name="sort" value="{{ form.sort }}">
   </div>
-  <label for="c">Konfiguration (JSON)</label>
-  <textarea id="c" name="config" rows="30" spellcheck="false">{{ form.config }}</textarea>
+  <label for="c">Konfiguration (JSON) <span id="pos" class="hint"></span></label>
+  {#- Zeilennummern: Spalte links, wird per JavaScript mit dem Textfeld mitgescrollt. Ohne JavaScript bleibt
+      es ein normales Textfeld (die Spalte ist dann ausgeblendet). #}
+  <div class="editor" id="ed">
+    <div class="gutter" id="gut" style="display:none"><div id="gutn"></div></div>
+    <textarea id="c" name="config" rows="30" spellcheck="false" wrap="off" autocapitalize="off"
+      {%- if err_line %} data-err-line="{{ err_line }}"{% endif %}>{{ form.config }}</textarea>
+  </div>
   <input type="submit" value="Speichern"> <input type="submit" name="view" value="Speichern und ansehen">
 </form>
+<p class="hint" style="margin-top:14px">Neuer Token (z.B. für „epaper“ → „token“):
+  <input type="text" id="tok" class="mono token" value="{{ new_token }}" readonly onclick="this.select()">
+  <a href="{{ url_for('admin.token') }}">weitere Token</a></p>
 {% if d %}
 <form method="post" action="{{ url_for('admin.dashboard_delete', did=d.id) }}" onsubmit="return confirm('Dashboard wirklich löschen?')" style="margin-top:16px">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="submit" value="Dashboard löschen">
@@ -76,4 +85,46 @@ E-Paper (ESP32): "epaper": {"width": 400, "height": 300, "rotate": 0|90|180|270,
 
 Widget-Typen: {{ types|join(', ') }}</pre>
 </div>
+{% endblock %}
+{% block scripts %}
+<script type="text/javascript">
+(function () {
+  var ta = document.getElementById("c"), ed = document.getElementById("ed"),
+      gut = document.getElementById("gut"), gn = document.getElementById("gutn"),
+      pos = document.getElementById("pos");
+  if (!ta || !gut) { return; }
+  var errLine = parseInt(ta.getAttribute("data-err-line") || "0", 10), count = 0;
+  ed.className = "editor lines";
+  gut.style.display = "block";
+  function render() {
+    var n = ta.value.split("\n").length, html = [], i;
+    if (n === count) { return; }
+    count = n;
+    for (i = 1; i <= n; i++) {
+      html.push(i === errLine ? '<div class="err">' + i + '</div>' : '<div>' + i + '</div>');
+    }
+    gn.innerHTML = html.join("");
+  }
+  function sync() { gn.style.top = (-ta.scrollTop) + "px"; }
+  function where() {
+    var before = ta.value.substring(0, ta.selectionStart).split("\n");
+    pos.innerHTML = "– Zeile " + before.length + ", Spalte " + (before[before.length - 1].length + 1);
+  }
+  ta.onscroll = sync;
+  ta.oninput = ta.onkeyup = function () { render(); sync(); where(); };
+  ta.onclick = where;
+  render();
+  if (errLine > 0) {
+    // Zur Fehlerzeile springen und sie markieren
+    var lines = ta.value.split("\n"), start = 0, i;
+    for (i = 0; i < errLine - 1 && i < lines.length; i++) { start += lines[i].length + 1; }
+    ta.focus();
+    if (ta.setSelectionRange) { ta.setSelectionRange(start, start + (lines[errLine - 1] || "").length); }
+    var lh = parseFloat(window.getComputedStyle ? getComputedStyle(ta).lineHeight : 18) || 18;
+    ta.scrollTop = Math.max(0, (errLine - 5) * lh);
+    where();
+  }
+  sync();
+})();
+</script>
 {% endblock %}

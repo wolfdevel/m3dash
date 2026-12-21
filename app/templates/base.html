@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>{% block title %}Smart Home{% endblock %}</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
 {% block head %}{% endblock %}
 </head>
 <body class="{{ theme }}">
@@ -49,7 +49,7 @@
 })();
 </script>
 {% endif %}
-{% with msgs = get_flashed_messages() %}{% if msgs %}<div class="flash">{% for m in msgs %}<div>{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flash">{% for c, m in msgs %}<div class="{{ 'error' if c == 'error' else 'msg' }}">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
 <div id="main">
 {% block body %}{% endblock %}
 </div>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Token erzeugen{% endblock %}
+{% block body %}
+<div class="box">
+{% include "admin/_nav.html" %}
+<h1>Token erzeugen</h1>
+<p class="hint">Zufällige Token zum Kopieren, z.B. für den Block „epaper“ → „token“ eines Dashboards
+(Bildabruf und Touch ohne Anmeldung). Jeder Token hat 32 Zeichen aus A–Z, a–z, 0–9, _ und -.
+Die Token werden nirgends gespeichert: einen auswählen, kopieren und in die Dashboard-Konfiguration einsetzen.</p>
+{% for t in tokens %}
+<input type="text" class="mono token" value="{{ t }}" readonly onclick="this.select()">
+{% endfor %}
+<p><a class="btn" href="{{ url_for('admin.token') }}">Neue Token erzeugen</a></p>
+</div>
+{% endblock %}

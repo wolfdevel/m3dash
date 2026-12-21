@@ -58,12 +58,12 @@ def login():
         ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
         fails = [t for t in _failed_logins.get(ip, []) if time.time() - t < 600]
         if len(fails) >= 10:
-            flash("Zu viele Fehlversuche. Bitte in 10 Minuten erneut versuchen.")
+            flash("Zu viele Fehlversuche. Bitte in 10 Minuten erneut versuchen.", "error")
             return render_template("login.html"), 429
         u = current_app.store.check_login(request.form.get("username", "").strip(), request.form.get("password", ""))
         if u is None:
             _failed_logins[ip] = fails + [time.time()]
-            flash("Benutzername oder Passwort falsch.")
+            flash("Benutzername oder Passwort falsch.", "error")
             return render_template("login.html"), 401
         _failed_logins.pop(ip, None)
         session.clear()
@@ -156,7 +156,7 @@ def action(slug, idx):
     ok, msg = _send(w, u["username"])
     if request.form.get("ajax"):
         return jsonify({"ok": ok, "msg": msg}), (200 if ok else 503)
-    flash(msg)
+    flash(msg, "message" if ok else "error")
     return redirect(url_for("views.dashboard", slug=slug))
 
 
@@ -389,7 +389,7 @@ def epaper_touch(slug):
         ok, msg = _send(e, who)
         out = {"hit": idx, "box": box, "label": e["label"] or e["command_topic"]}
     if preview:
-        flash(msg)
+        flash(msg, "message" if ok else "error")
         return redirect(url_for("views.dashboard", slug=slug))
     out.update(ok=ok, msg=msg, redraw_ms=ep["redraw_ms"])
     return jsonify(out), (200 if ok or found is None else 503)
@@ -428,9 +428,9 @@ def account():
         check_csrf()
         if request.form.get("new_password"):
             if not store.check_login(u["username"], request.form.get("old_password", "")):
-                flash("Aktuelles Passwort ist falsch.")
+                flash("Aktuelles Passwort ist falsch.", "error")
             elif len(request.form["new_password"]) < 6:
-                flash("Das neue Passwort muss mindestens 6 Zeichen haben.")
+                flash("Das neue Passwort muss mindestens 6 Zeichen haben.", "error")
             else:
                 store.set_password(u["id"], request.form["new_password"])
                 flash("Passwort geändert.")

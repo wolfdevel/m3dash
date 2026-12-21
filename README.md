@@ -117,6 +117,8 @@ Docker-Host, den Dashboard-Container in dasselbe Docker-Netz hängen; sonst die 
 
 Verwaltung → Dashboards → *Neues Dashboard*. Die Konfiguration ist JSON; ein vollständiges Beispiel ist
 vorausgefüllt (auch in `examples/wohnzimmer.json`), eine Kurzreferenz steht unter dem Editor.
+Der Editor zeigt Zeilennummern und die aktuelle Zeile/Spalte. Bei einem JSON-Fehler springt er beim Speichern zur
+betroffenen Zeile und markiert sie; Fehlermeldungen sind rot hinterlegt, Erfolgsmeldungen grün.
 Unter *MQTT-Topics* sieht man alle Topics mit ihrem letzten Wert, um Topics und `json_path` zu finden.
 
 Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`, `image`. Für E-Paper-Displays am
@@ -229,7 +231,8 @@ gezeichnet wird ohne Kantenglättung, damit auf 1 Bit nichts ausfranst.
 | `/epaper/<kurzname>.bin?token=…` | Rohdaten: Zeilen von oben, 8 Pixel je Byte, höchstes Bit links, 1 = weiß. Genau das Pufferformat der Waveshare-/GxEPD2-Treiber |
 | `/epaper/<kurzname>.png?token=…` | PNG in 8-Bit-Graustufen, z.B. als Bildschirmschoner für den Kindle (600×800) und als Vorschau |
 
-Ohne Anmeldung gibt es das Bild nur mit dem `token` aus der Konfiguration (mindestens 16 Zeichen). Angemeldet
+Ohne Anmeldung gibt es das Bild nur mit dem `token` aus der Konfiguration (mindestens 16 Zeichen). Einen
+zufälligen Token (32 Zeichen) gibt es unter *Verwaltung → Token* und direkt unter dem Dashboard-Editor. Angemeldet
 geht es immer. Die Seite des Dashboards (`/d/<kurzname>`) zeigt eine vergrößerte Vorschau und für Admins die
 fertigen Adressen. Jede Antwort hat ein `ETag`: schickt der ESP32 es als `If-None-Match` mit, kommt
 `304 Not Modified`, solange sich das Bild nicht geändert hat, und das Display muss nicht neu zeichnen.

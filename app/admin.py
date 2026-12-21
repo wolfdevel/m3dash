@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import secrets
 import time
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -46,22 +47,22 @@ def user_edit(uid=None):
         if u is None:
             name = request.form.get("username", "").strip()
             if not re.match(r"^[A-Za-z0-9_.@-]{2,40}$", name):
-                flash("Benutzername: 2–40 Zeichen, nur Buchstaben, Ziffern und _ . @ -")
+                flash("Benutzername: 2–40 Zeichen, nur Buchstaben, Ziffern und _ . @ -", "error")
                 return render_template("admin/user_edit.html", u=None, dashboards=store.dashboards(), access=set(), roles=ROLES)
             if store.user_by_name(name):
-                flash("Benutzername ist schon vergeben.")
+                flash("Benutzername ist schon vergeben.", "error")
                 return render_template("admin/user_edit.html", u=None, dashboards=store.dashboards(), access=set(), roles=ROLES)
             if len(pw) < 6:
-                flash("Passwort muss mindestens 6 Zeichen haben.")
+                flash("Passwort muss mindestens 6 Zeichen haben.", "error")
                 return render_template("admin/user_edit.html", u=None, dashboards=store.dashboards(), access=set(), roles=ROLES)
             uid = store.create_user(name, pw, role)
         else:
             if u["role"] == "admin" and role != "admin" and store.admin_count() <= 1:
-                flash("Der letzte Admin kann nicht herabgestuft werden.")
+                flash("Der letzte Admin kann nicht herabgestuft werden.", "error")
                 return redirect(url_for("admin.user_edit", uid=uid))
             if pw:
                 if len(pw) < 6:
-                    flash("Passwort muss mindestens 6 Zeichen haben.")
+                    flash("Passwort muss mindestens 6 Zeichen haben.", "error")
                     return redirect(url_for("admin.user_edit", uid=uid))
                 store.set_password(uid, pw)
         start = request.form.get("start_dashboard")
@@ -83,9 +84,9 @@ def user_delete(uid):
     if u is None:
         abort(404)
     if u["id"] == current_user()["id"]:
-        flash("Das eigene Konto kann nicht gelöscht werden.")
+        flash("Das eigene Konto kann nicht gelöscht werden.", "error")
     elif u["role"] == "admin" and store.admin_count() <= 1:
-        flash("Der letzte Admin kann nicht gelöscht werden.")
+        flash("Der letzte Admin kann nicht gelöscht werden.", "error")
     else:
         store.delete_user(uid)
         flash("Benutzer gelöscht.")
@@ -127,18 +128,31 @@ def dashboard_edit(did=None):
             other = store.dashboard_by_slug(slug)
             if other and other["id"] != did:
                 error = "Kurzname ist schon vergeben."
+        err_line = None
         if error is None:
             try:
                 data = json.loads(form["config"])
+            except json.JSONDecodeError as e:
+                error = "JSON-Fehler in Zeile %d, Spalte %d: %s" % (e.lineno, e.colno, e.msg)
+                err_line = e.lineno
+                before = e.doc[:e.pos].rstrip()
+                if e.msg == "Expecting ',' delimiter" and before.count("\n") + 1 < e.lineno:
+                    # Fehlendes Komma meldet JSON erst am nächsten Eintrag; gemeint ist meist das Ende der Zeile davor
+                    err_line = before.count("\n") + 1
+                    error = "JSON-Fehler: Komma fehlt vermutlich am Ende von Zeile %d (gemeldet in Zeile %d, Spalte %d)" % (
+                        err_line, e.lineno, e.colno)
+        if error is None:
+            try:
                 checked = widgets.normalize(data, current_app.cfg.MQTT_PUBLISH_ALLOW, current_app.cfg.MQTT_COMMAND_PREFIX)  # nur prüfen; gespeichert wird die Eingabe des Admins
                 widgets.check_sources(checked, current_app.sources.kinds())
             except ValueError as e:
                 error = str(e)
         if error:
-            flash(error)
+            flash(error, "error")
             form["slug"] = slug
             return render_template("admin/dashboard_edit.html", d=d, form=form, types=widgets.TYPES,
-                               prefix=current_app.cfg.MQTT_COMMAND_PREFIX), 400
+                                   prefix=current_app.cfg.MQTT_COMMAND_PREFIX, err_line=err_line,
+                                   new_token=new_token()), 400
         try:
             sort = int(form["sort"] or 0)
         except ValueError:
@@ -149,7 +163,18 @@ def dashboard_edit(did=None):
             return redirect(url_for("views.dashboard", slug=slug))
         return redirect(url_for("admin.dashboard_edit", did=did))
     return render_template("admin/dashboard_edit.html", d=d, form=form, types=widgets.TYPES,
-                               prefix=current_app.cfg.MQTT_COMMAND_PREFIX)
+                           prefix=current_app.cfg.MQTT_COMMAND_PREFIX, err_line=None, new_token=new_token())
+
+
+def new_token():
+    """Zufälliger Token für E-Paper/Touch-Abruf: 32 Zeichen aus A–Z, a–z, 0–9, _ und - (passt zu epaper "token")."""
+    return secrets.token_urlsafe(24)
+
+
+@bp.route("/token")
+@admin_required
+def token():
+    return render_template("admin/token.html", tokens=[new_token() for _ in range(5)])
 
 
 @bp.route("/dashboards/<int:did>/delete", methods=["POST"])
@@ -263,15 +288,18 @@ def source_edit(kind=None, name=None):
             except ValueError as e:
                 error = str(e)
         if error:
-            flash(error)
+            flash(error, "error")
             return render_template("admin/source_edit.html", kind=kind, kinds=sources_mod.KINDS, name=form_name,
                                    s=settings, src=src, backends=fhemdb.BACKENDS), 400
-        msg = "Quelle '%s' gespeichert." % form_name
+        msg, cat = "Quelle '%s' gespeichert." % form_name, "message"
         if kind == "fhemdb":  # FHEM-Datenbank gleich prüfen, MQTT verbindet sich im Hintergrund
-            msg += " Verbindung: " + ("OK" if new.ping() else "fehlgeschlagen (%s)" % new.last_error)
+            if new.ping():
+                msg += " Verbindung: OK"
+            else:
+                msg, cat = msg + " Verbindung: fehlgeschlagen (%s)" % new.last_error, "error"
         if name and form_name != name:
             msg += " Dashboards, die '%s' verwenden, bitte anpassen." % name
-        flash(msg)
+        flash(msg, cat)
         return redirect(url_for("admin.sources"))
     return render_template("admin/source_edit.html", kind=kind, kinds=sources_mod.KINDS, name=form_name,
                            s=settings, src=src, backends=fhemdb.BACKENDS)
@@ -320,7 +348,7 @@ def icons():
             if not name:
                 continue
             if not name.endswith(ICON_EXT):
-                flash("%s übersprungen: nur %s erlaubt." % (name, ", ".join(ICON_EXT)))
+                flash("%s übersprungen: nur %s erlaubt." % (name, ", ".join(ICON_EXT)), "error")
                 continue
             f.save(os.path.join(folder, name))
             saved.append(name)

@@ -13,5 +13,9 @@ INTERVALL=1
 # Jedes wievielte Bild mit vollem Schwarz-Weiss-Blitz (gegen Schatten)
 VOLL_ALLE=15
 
+# Vor dem vollen Blitz kurz eine ganz schwarze Seite zeigen, wie der Kindle
+# beim Umblaettern (1 = an, 0 = aus)
+SCHWARZ=1
+
 # Sekunden nach dem Start, in denen die normale Oberflaeche bleibt
 START_WARTEN=60

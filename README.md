@@ -196,6 +196,12 @@ Ein kompaktes Beispiel im Stil eines FHEM-Kindle-Dashboards steht in `examples/k
 
 ![Kompaktes Dashboard auf dem Kindle](docs/screenshot-kindle-kompakt.png)
 
+Auf E-Ink-Geräten (Darstellung „E-Ink“) schiebt die Seite alle 15 Minuten für gut eine Sekunde eine ganz schwarze
+Seite ein, wie der Kindle beim Umblättern. Das löscht die Schatten, die die laufenden Teil-Aktualisierungen
+hinterlassen. Einstellbar je Dashboard mit `"eink_flash": <Minuten>`, `0` schaltet es ab. Hell und Dunkel
+bleiben unberührt. Für den Kindle-Bildschirmschoner (Script im Ordner `kindle`) gilt stattdessen `SCHWARZ` in
+dessen `config.sh`.
+
 ### Uhr in der Kopfzeile
 
 Die Zeitanzeige neben dem Dashboard-Namen („Stand 14:05:09“) lässt sich je Dashboard mit dem Block `"clock"`

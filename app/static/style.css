@@ -164,6 +164,7 @@ body.dark { background: #121417; color: #eee; }
 
 /* ---------- E-Ink (Kindle): nur Schwarz/Weiß, dicke Ränder, größere Schrift ---------- */
 body.eink { background: #fff; color: #000; font-size: 18px; }
+.blackflash { position: absolute; top: 0; left: 0; width: 100%; background: #000; z-index: 9999; }
 .eink a { color: #000; text-decoration: underline; }
 .eink #top { border-bottom: 2px solid #000; }
 .eink #burger span, .eink #user span { border-color: #000; }

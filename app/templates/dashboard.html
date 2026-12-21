@@ -47,7 +47,7 @@
 {% endblock %}
 {% block scripts %}
 <script type="text/javascript">
-var DASH = {state: "{{ url_for('views.dashboard_state', slug=dash.slug) }}", refresh: {{ refresh }}, csrf: "{{ csrf_token() }}", cb: {{ chart_bucket }}};
+var DASH = {state: "{{ url_for('views.dashboard_state', slug=dash.slug) }}", refresh: {{ refresh }}, csrf: "{{ csrf_token() }}", cb: {{ chart_bucket }}, flash: {{ flash }}};
 </script>
-<script type="text/javascript" src="{{ url_for('static', filename='dash.js') }}?v=4"></script>
+<script type="text/javascript" src="{{ url_for('static', filename='dash.js') }}?v=5"></script>
 {% endblock %}

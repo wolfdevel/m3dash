@@ -8,6 +8,7 @@ export PATH
 LOG=/tmp/m3dash.log
 BILD=/tmp/m3dash.png
 KOPF=/tmp/m3dash.kopf
+SCHWARZBILD=/tmp/m3dash.schwarz.png
 AUS=/mnt/us/M3DASH_AUS
 DHCP=/tmp/m3dash.dhcp
 W="wpa_cli -i wlan0"
@@ -137,6 +138,15 @@ warten() {
 	sleep $PAUSE
 }
 
+# Ganz schwarze Seite, dann das Bild mit vollem Blitz: loescht Schatten
+voll_zeichnen() {
+	if [ "${SCHWARZ:-1}" = "1" ] && [ -s $SCHWARZBILD ]; then
+		eips -f -g $SCHWARZBILD >/dev/null
+		sleep 1
+	fi
+	eips -f -g $BILD >/dev/null
+}
+
 beenden() {
 	log "Ausschalter gefunden, normale Oberflaeche startet"
 	lipc-set-prop com.lab126.powerd preventScreenSaver 0
@@ -182,7 +192,7 @@ while true; do
 		SUMME=$(md5sum < $BILD)
 		if [ "$SUMME" != "$LETZTES" ]; then
 			if [ $ZAEHLER -eq 0 ]; then
-				eips -f -g $BILD >/dev/null
+				voll_zeichnen
 			else
 				eips -g $BILD >/dev/null
 			fi

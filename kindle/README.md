@@ -8,7 +8,9 @@ Getestet auf einem D01100 mit Jailbreak und Root-Shell.
   [README](../README.md), Abschnitt „E-Paper-Display“.
 - Verbindet das WLAN selbst über `wpa_cli` und `udhcpc`, auch wenn Amazons Dienst `wifid` abstürzt. Das
   Standard-Gateway kommt aus DHCP, der Server darf also in einem anderen Netz oder VLAN stehen.
-- Zeichnet nur neu, wenn sich das Bild geändert hat, und blitzt ab und zu voll durch (gegen Schatten).
+- Zeichnet nur neu, wenn sich das Bild geändert hat. Jedes `VOLL_ALLE`-te neue Bild (Standard 15) kommt mit einer
+  ganz schwarzen Seite davor und vollem Blitz, wie beim Umblättern am Kindle (gegen Schatten). `SCHWARZ=0` in
+  `config.sh` lässt die schwarze Seite weg.
 
 ## Einrichten
 
@@ -16,7 +18,7 @@ Getestet auf einem D01100 mit Jailbreak und Root-Shell.
    (Vorlage: [kindle-bildschirmschoner.json](../examples/kindle-bildschirmschoner.json)).
 2. `onlinescreensaver/bin/config.sh` ausfüllen: WLAN-Name, WLAN-Passwort und Bildadresse mit Token. Das Passwort
    liegt danach im Klartext auf dem Kindle. Die ausgefüllte Datei nicht ins Repository einchecken.
-3. Den Ordner `onlinescreensaver` auf dem Kindle nach `extensions/` kopieren. Ein vorhandenes Script
+3. Den Ordner `onlinescreensaver` (mit `schwarz.png`) auf dem Kindle nach `extensions/` kopieren. Ein vorhandenes Script
    „Online Screensaver“ vorher umbenennen.
 4. Autostart. War das alte „Online Screensaver“ schon aktiv, ist er vorhanden. Sonst `autostart` per USB in den
    Hauptordner des Kindles kopieren und in der Root-Shell:

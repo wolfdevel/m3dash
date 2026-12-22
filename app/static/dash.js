@@ -62,6 +62,21 @@
     $("stamp").className = data.mqtt ? "stamp" : "stamp bad";
   }
 
+  /* E-Ink: ab und zu eine ganz schwarze Seite einschieben, wie der Kindle beim Umblättern.
+     Das löscht die Schatten, die die Teil-Aktualisierungen hinterlassen. D.flash = Minuten, 0 = aus. */
+  var lastFlash = new Date().getTime();
+  function blackFlash() {
+    var b = document.body, el, h;
+    if (!D.flash || new Date().getTime() - lastFlash < D.flash * 60000) { return; }
+    lastFlash = new Date().getTime();
+    h = Math.max(b.scrollHeight, document.documentElement.scrollHeight, window.innerHeight || 0);
+    el = document.createElement("div");
+    el.className = "blackflash";
+    el.style.height = h + "px";
+    b.appendChild(el);
+    setTimeout(function () { b.removeChild(el); }, 1200);
+  }
+
   function poll() {
     clearTimeout(timer);
     xhr("GET", D.state + "?_=" + new Date().getTime(), null, function (status, text) {
@@ -69,6 +84,7 @@
       if (data && data.w) {
         failures = 0;
         apply(data);
+        blackFlash();
       } else if (status === 200 || status === 401 || status === 403) {
         window.location.reload(); /* Sitzung abgelaufen -> Login-Seite */
         return;

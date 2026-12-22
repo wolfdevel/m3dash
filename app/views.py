@@ -119,7 +119,8 @@ def dashboard(slug):
     states = [widgets.state(current_app.sources, w, i, row["id"], th) for i, w in enumerate(cfg["widgets"])]
     return render_template("dashboard.html", dash=row, cfg=cfg, states=states, refresh=refresh,
                            chart_bucket=_chart_bucket(cfg), now=widgets.clock_text(cfg), clock=cfg["clock"],
-                           can_act=current_user()["role"] in ("operator", "admin"))
+                           can_act=current_user()["role"] in ("operator", "admin"),
+                           flash=cfg["eink_flash"] if th == "eink" else 0)
 
 
 def _chart_bucket(cfg):

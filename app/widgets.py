@@ -158,10 +158,13 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
         "mobile_stack": bool(config.get("mobile_stack", True)),
         "icon_base": str(config.get("icon_base", "/icons/")),
         "clock": _clock(config.get("clock")),
+        "eink_flash": int(config.get("eink_flash", 15)),
         "widgets": [],
     }
     if not 1 <= out["columns"] <= 12:
         raise ValueError("'columns' muss zwischen 1 und 12 liegen")
+    if not 0 <= out["eink_flash"] <= 1440:
+        raise ValueError("'eink_flash' muss zwischen 0 (aus) und 1440 Minuten liegen")
     if out["size"] not in SIZES:
         raise ValueError("'size' muss einer der Werte %s sein" % ", ".join(SIZES))
     if out["icon_base"] and not out["icon_base"].endswith("/"):

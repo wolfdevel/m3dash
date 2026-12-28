@@ -119,6 +119,24 @@ Verwaltung → Dashboards → *Neues Dashboard*. Die Konfiguration ist JSON; ein
 vorausgefüllt (auch in `examples/wohnzimmer.json`), eine Kurzreferenz steht unter dem Editor.
 Der Editor zeigt Zeilennummern und die aktuelle Zeile/Spalte. Bei einem JSON-Fehler springt er beim Speichern zur
 betroffenen Zeile und markiert sie; Fehlermeldungen sind rot hinterlegt, Erfolgsmeldungen grün.
+Nach dem Speichern bleiben Cursor und Bildlauf an der bisherigen Stelle.
+
+Kommentare sind erlaubt und bleiben beim Speichern erhalten, der Text wird genau so gespeichert, wie er im Editor steht:
+
+```
+{
+  // Kommentar bis Zeilenende, # geht auch
+  "columns": 3,
+  "widgets": [
+    { "type": "heading", "label": "Wohnzimmer" },
+    /* auskommentiertes Widget:
+    { "type": "value", "label": "Test", "topic": "test/wert" }
+    */
+  ]
+}
+```
+
+Ein übriges Komma vor `]` oder `}` stört nicht (praktisch, wenn der letzte Eintrag auskommentiert ist).
 Unter *MQTT-Topics* sieht man alle Topics mit ihrem letzten Wert, um Topics und `json_path` zu finden.
 
 Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`, `image`. Für E-Paper-Displays am

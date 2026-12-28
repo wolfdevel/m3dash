@@ -18,9 +18,10 @@
   <div class="editor" id="ed">
     <div class="gutter" id="gut" style="display:none"><div id="gutn"></div></div>
     <textarea id="c" name="config" rows="30" spellcheck="false" wrap="off" autocapitalize="off"
-      {%- if err_line %} data-err-line="{{ err_line }}"{% endif %}>{{ form.config }}</textarea>
+      {%- if err_line %} data-err-line="{{ err_line }}"{% endif %}>
+{{ form.config }}</textarea>{# erster Umbruch wird vom Browser verworfen #}
   </div>
-  <input type="submit" value="Speichern"> <input type="submit" name="view" value="Speichern und ansehen">
+  <input type="submit" value="Speichern"> <input type="submit" name="view" value="Speichern und ansehen"> <span id="saved" class="flash-inline"></span>
 </form>
 <p class="hint" style="margin-top:14px">Neuer Token (z.B. für „epaper“ → „token“):
   <input type="text" id="tok" class="mono token" value="{{ new_token }}" readonly onclick="this.select()">
@@ -31,7 +32,10 @@
 </form>
 {% endif %}
 <h2 style="margin-top:24px">Kurzreferenz</h2>
-<pre class="hint">Dashboard:  "columns" (1–12, Standard 3)  "refresh" (Sekunden, Standard 10; E-Ink ×3)
+<pre class="hint">Kommentare: // oder # bis Zeilenende, /* ... */ auch über mehrere Zeilen (z.B. um ein Widget auszukommentieren).
+            Ein übriges Komma vor ] oder } stört nicht. Gespeichert wird der Text genau so, wie er im Editor steht.
+
+Dashboard:  "columns" (1–12, Standard 3)  "refresh" (Sekunden, Standard 10; E-Ink ×3)
             "chart_refresh" (Sekunden, Standard 300)  "widgets": [ ... ]
             "size": "xs" | "s" | "m" | "l" | "xl"  (Standardgröße aller Widgets, Standard m)
             "frame": false  (Widgets ohne Rahmen/Hintergrund)   "icon_base" (Standard /icons/)
@@ -123,8 +127,41 @@ Widget-Typen: {{ types|join(', ') }}</pre>
     var lh = parseFloat(window.getComputedStyle ? getComputedStyle(ta).lineHeight : 18) || 18;
     ta.scrollTop = Math.max(0, (errLine - 5) * lh);
     where();
+  } else {
+    restore();
   }
   sync();
+
+  // Position über das Speichern hinweg merken (sessionStorage: nur dieser Tab)
+  function restore() {
+    var p = null, here = location.pathname;
+    try {
+      p = JSON.parse(sessionStorage.getItem("m3dash-editor") || "null");
+      sessionStorage.removeItem("m3dash-editor");
+    } catch (e) { }
+    // Ein neues Dashboard bekommt beim ersten Speichern eine andere Adresse
+    if (!p || (p.path !== here && !(/\/new$/.test(p.path) && p.len === ta.value.length))) { return; }
+    ta.focus();
+    if (ta.setSelectionRange) { ta.setSelectionRange(p.start, p.end); }
+    ta.scrollTop = p.top;
+    ta.scrollLeft = p.left;
+    window.scrollBy(0, ta.getBoundingClientRect().top - p.y);
+    where();
+    // Die Meldung oben ist dann oft nicht im Bild: neben den Knöpfen wiederholen
+    var msg = document.querySelector ? document.querySelector(".flash div") : null, out = document.getElementById("saved");
+    if (msg && out) {
+      out.className += " " + msg.className;
+      out.appendChild(document.createTextNode(msg.textContent));
+    }
+  }
+  ta.form.onsubmit = function () {
+    try {
+      sessionStorage.setItem("m3dash-editor", JSON.stringify({
+        path: location.pathname, len: ta.value.length, start: ta.selectionStart, end: ta.selectionEnd,
+        top: ta.scrollTop, left: ta.scrollLeft, y: ta.getBoundingClientRect().top
+      }));
+    } catch (e) { }
+  };
 })();
 </script>
 {% endblock %}

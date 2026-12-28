@@ -325,9 +325,32 @@ def _svg_as_png(url, size):
     return url
 
 
+# Zeichenketten zuerst, damit z.B. "http://..." oder "#d9822b" nicht als Kommentar gilt
+_JSONC_RE = re.compile(r'"(?:\\.|[^"\\\n])*"?|//[^\n]*|#[^\n]*|/\*.*?\*/|/\*', re.S)
+_TRAILING_COMMA_RE = re.compile(r'"(?:\\.|[^"\\\n])*"?|(?<![\[{,\s])(\s*),(?=\s*[\]}])')
+
+
+def loads(text):
+    """JSON mit Kommentaren (//, # und /* */) und überzähligem Komma vor ] oder } lesen.
+
+    Kommentare werden durch Leerzeichen ersetzt, damit Zeile und Spalte in Fehlermeldungen stimmen.
+    """
+    def blank(m):
+        s = m.group(0)
+        if s.startswith('"'):
+            return s
+        if s == "/*":
+            raise json.JSONDecodeError("Kommentar /* ohne */", text, m.start())
+        return re.sub(r"[^\n]", " ", s)
+
+    clean = _JSONC_RE.sub(blank, text)
+    clean = _TRAILING_COMMA_RE.sub(lambda m: m.group(0) if m.group(1) is None else m.group(1) + " ", clean)
+    return json.loads(clean)
+
+
 def parse(text, command_prefix="m3dash/stat/"):
     try:
-        data = json.loads(text)
+        data = loads(text)
     except ValueError as e:
         raise ValueError("Kein gültiges JSON: %s" % e)
     return normalize(data, command_prefix=command_prefix)

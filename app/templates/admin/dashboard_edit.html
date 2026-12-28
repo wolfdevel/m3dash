@@ -33,7 +33,8 @@
 {% endif %}
 <h2 style="margin-top:24px">Kurzreferenz</h2>
 <pre class="hint">Kommentare: // oder # bis Zeilenende, /* ... */ auch über mehrere Zeilen (z.B. um ein Widget auszukommentieren).
-            Ein übriges Komma vor ] oder } stört nicht. Gespeichert wird der Text genau so, wie er im Editor steht.
+            Ein übriges Komma vor ] oder } stört nicht. Beim Speichern wird automatisch eingerückt,
+            Zeilenumbrüche und Kommentare bleiben, wie sie sind.
 
 Dashboard:  "columns" (1–12, Standard 3)  "refresh" (Sekunden, Standard 10; E-Ink ×3)
             "chart_refresh" (Sekunden, Standard 300)  "widgets": [ ... ]
@@ -132,6 +133,39 @@ Widget-Typen: {{ types|join(', ') }}</pre>
   }
   sync();
 
+  // Stelle als Zeile + Abstand zum Zeilenende: stimmt auch, wenn das Speichern die Einrückung ändert
+  function place(at) {
+    var v = ta.value, end = v.indexOf("\n", at);
+    return { line: v.substring(0, at).split("\n").length - 1, rest: (end < 0 ? v.length : end) - at };
+  }
+  function offset(p) {
+    var lines = ta.value.split("\n"), at = 0, i;
+    if (p.line >= lines.length) { return ta.value.length; }
+    for (i = 0; i < p.line; i++) { at += lines[i].length + 1; }
+    return at + Math.max(0, lines[p.line].length - p.rest);
+  }
+
+  // Einrücken beim Tippen: Enter übernimmt die Einrückung (nach [ oder { eine Stufe mehr),
+  // ] oder } am Zeilenanfang rückt eine Stufe zurück. insertText erhält Strg+Z.
+  function insert(text) {
+    try { return document.execCommand("insertText", false, text); } catch (e) { return false; }
+  }
+  ta.onkeydown = function (e) {
+    e = e || window.event;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || ta.selectionStart === undefined) { return true; }
+    var at = ta.selectionStart, v = ta.value, line = v.substring(v.lastIndexOf("\n", at - 1) + 1, at),
+        indent = /^[ \t]*/.exec(line)[0];
+    if (at === 0) { line = indent = ""; }
+    if (e.key === "Enter") {
+      return !insert("\n" + indent + (/[\[{]\s*$/.test(line) ? "  " : ""));
+    }
+    if ((e.key === "]" || e.key === "}") && at === ta.selectionEnd && line.length > 1 && line === indent) {
+      ta.setSelectionRange(at - (/\t$/.test(line) ? 1 : 2), at);
+      return !insert(e.key);
+    }
+    return true;
+  };
+
   // Position über das Speichern hinweg merken (sessionStorage: nur dieser Tab)
   function restore() {
     var p = null, here = location.pathname;
@@ -140,9 +174,9 @@ Widget-Typen: {{ types|join(', ') }}</pre>
       sessionStorage.removeItem("m3dash-editor");
     } catch (e) { }
     // Ein neues Dashboard bekommt beim ersten Speichern eine andere Adresse
-    if (!p || (p.path !== here && !(/\/new$/.test(p.path) && p.len === ta.value.length))) { return; }
+    if (!p || (p.path !== here && !(/\/new$/.test(p.path) && p.lines === ta.value.split("\n").length))) { return; }
     ta.focus();
-    if (ta.setSelectionRange) { ta.setSelectionRange(p.start, p.end); }
+    if (ta.setSelectionRange) { ta.setSelectionRange(offset(p.start), offset(p.end)); }
     ta.scrollTop = p.top;
     ta.scrollLeft = p.left;
     window.scrollBy(0, ta.getBoundingClientRect().top - p.y);
@@ -157,7 +191,8 @@ Widget-Typen: {{ types|join(', ') }}</pre>
   ta.form.onsubmit = function () {
     try {
       sessionStorage.setItem("m3dash-editor", JSON.stringify({
-        path: location.pathname, len: ta.value.length, start: ta.selectionStart, end: ta.selectionEnd,
+        path: location.pathname, lines: ta.value.split("\n").length,
+        start: place(ta.selectionStart), end: place(ta.selectionEnd),
         top: ta.scrollTop, left: ta.scrollLeft, y: ta.getBoundingClientRect().top
       }));
     } catch (e) { }

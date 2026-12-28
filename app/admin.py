@@ -158,7 +158,7 @@ def dashboard_edit(did=None):
             sort = int(form["sort"] or 0)
         except ValueError:
             sort = 0
-        did = store.save_dashboard(did, slug, form["title"].strip(), form["config"], sort)
+        did = store.save_dashboard(did, slug, form["title"].strip(), widgets.reindent(form["config"]), sort)
         flash("Dashboard gespeichert.")
         if request.form.get("view"):
             return redirect(url_for("views.dashboard", slug=slug))

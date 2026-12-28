@@ -133,7 +133,7 @@ class Store:
         return self._q("SELECT * FROM dashboards WHERE slug = ?", (slug,), one=True)
 
     def save_dashboard(self, dash_id, slug, title, cfg, sort=0):
-        """cfg: geprüfter Text aus dem Editor, wird unverändert gespeichert (Kommentare, Einrückung)."""
+        """cfg: geprüfter Text aus dem Editor, wird unverändert gespeichert (samt Kommentaren)."""
         if dash_id:
             self._x(
                 "UPDATE dashboards SET slug = ?, title = ?, config = ?, sort = ?, updated = ? WHERE id = ?",

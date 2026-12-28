@@ -121,7 +121,8 @@ Der Editor zeigt Zeilennummern und die aktuelle Zeile/Spalte. Bei einem JSON-Feh
 betroffenen Zeile und markiert sie; Fehlermeldungen sind rot hinterlegt, Erfolgsmeldungen grün.
 Nach dem Speichern bleiben Cursor und Bildlauf an der bisherigen Stelle.
 
-Kommentare sind erlaubt und bleiben beim Speichern erhalten, der Text wird genau so gespeichert, wie er im Editor steht:
+Kommentare sind erlaubt und bleiben beim Speichern erhalten. Der Editor rückt beim Tippen und beim
+Speichern automatisch ein; Zeilenumbrüche bleiben, wie sie sind:
 
 ```
 {

@@ -348,6 +348,44 @@ def loads(text):
     return json.loads(clean)
 
 
+def reindent(text, step=2):
+    """Gültiges JSON (mit Kommentaren) zeilenweise einrücken.
+
+    Geändert wird nur der Leerraum am Zeilenanfang, Zeilenumbrüche und Kommentare bleiben. Mehrzeilige
+    Kommentare werden als Block verschoben, ihre innere Einrückung bleibt.
+    """
+    comment_start = {}  # Zeile, die in einem /* */ beginnt -> Zeile, in der der Kommentar anfängt
+
+    def mask(m):
+        if m.group(0).startswith("/*"):
+            first = text.count("\n", 0, m.start())
+            for n in range(1, m.group(0).count("\n") + 1):
+                comment_start[first + n] = first
+        return re.sub(r"[^\n]", " ", m.group(0))
+
+    masked = _JSONC_RE.sub(mask, text).split("\n")  # nur noch Klammern, Kommas, Zahlen
+    out, shift, stack = [], [], []  # stack: Einrückung der Zeile, in der die Klammer geöffnet wurde
+    for i, line in enumerate(text.split("\n")):
+        body = line.lstrip(" \t")
+        old = len(line[:len(line) - len(body)].expandtabs(step))
+        if i in comment_start:
+            indent = max(0, old + shift[comment_start[i]])
+        else:
+            indent = stack[-1] + step if stack else 0
+            closing = re.match(r"[\]}\s]*", masked[i]).group(0)
+            closing = closing.count("]") + closing.count("}")
+            if closing and closing <= len(stack):
+                indent = stack[-closing]
+        for ch in masked[i]:
+            if ch in "[{":
+                stack.append(indent)
+            elif ch in "]}" and stack:
+                stack.pop()
+        shift.append(indent - old)
+        out.append(" " * indent + body if body else "")
+    return "\n".join(out)
+
+
 def parse(text, command_prefix="m3dash/stat/"):
     try:
         data = loads(text)

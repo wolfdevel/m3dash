@@ -118,6 +118,7 @@ def dashboard_edit(did=None):
     if request.method == "POST":
         check_csrf()
         form.update({k: request.form.get(k, "") for k in ("title", "slug", "sort", "config")})
+        form["config"] = form["config"].replace("\r\n", "\n")
         slug = form["slug"].strip().lower() or re.sub(r"[^a-z0-9]+", "-", form["title"].lower()).strip("-")
         error = None
         if not form["title"].strip():
@@ -131,7 +132,7 @@ def dashboard_edit(did=None):
         err_line = None
         if error is None:
             try:
-                data = json.loads(form["config"])
+                data = widgets.loads(form["config"])
             except json.JSONDecodeError as e:
                 error = "JSON-Fehler in Zeile %d, Spalte %d: %s" % (e.lineno, e.colno, e.msg)
                 err_line = e.lineno
@@ -157,7 +158,7 @@ def dashboard_edit(did=None):
             sort = int(form["sort"] or 0)
         except ValueError:
             sort = 0
-        did = store.save_dashboard(did, slug, form["title"].strip(), data, sort)
+        did = store.save_dashboard(did, slug, form["title"].strip(), widgets.reindent(form["config"]), sort)
         flash("Dashboard gespeichert.")
         if request.form.get("view"):
             return redirect(url_for("views.dashboard", slug=slug))

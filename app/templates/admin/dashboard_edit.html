@@ -52,6 +52,8 @@ Quelle:        "source" (Name unter Verwaltung > Quellen, Standard "mqtt", bei D
 Alle Widgets:  "type", "label", "width" (Spalten), "json_path" (z.B. "temperature" oder "a.b.0"),
                "unit", "decimals", "map" ({"0": "Aus", "1": "An"}), "stale_after" (Sekunden ohne Update -> grau)
                "warn_above" / "warn_below" (Wert hervorheben)
+               "scale" (Faktor für value, gauge, bar: 0.001 = W -> kW, -1 = Vorzeichen umdrehen;
+               min/max und warn_* gelten für den umgerechneten Wert)
 Darstellung:   "size" (xs–xl, überschreibt das Dashboard), "font_size" (px für Wert/Button-Text),
                "height" (Mindesthöhe der Karte in px), "frame": false, "align": "left" | "center" | "right",
                "icon" (Dateiname aus Verwaltung > Symbole oder URL), "icon_size" (px)

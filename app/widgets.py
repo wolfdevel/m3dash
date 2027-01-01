@@ -4,6 +4,7 @@ Das Ergebnis ist bewusst "dumm" für den Browser: fertiger Text, CSS-Klasse, Bal
 Bild-URL. So reicht im Browser ES3-JavaScript (Kindle 4, iPad 2) oder sogar gar keines.
 """
 import json
+import math
 import re
 import time
 
@@ -12,6 +13,7 @@ from paho.mqtt.client import topic_matches_sub
 CHART_STYLES = ("line", "step", "area", "bar", "points")
 TYPES = ("heading", "value", "text", "gauge", "bar", "switch", "button", "chart", "image")
 IMAGE_FITS = ("contain", "cover", "fill")
+SCALABLE = ("value", "gauge", "bar")  # Typen, deren Zahl "scale" umrechnet
 SIZES = ("xs", "s", "m", "l", "xl")
 # Standard-Symbolgröße (px) je Größenstufe
 ICON_SIZES = {"xs": 24, "s": 36, "m": 48, "l": 64, "xl": 80}
@@ -96,6 +98,18 @@ def _num(v, name, wi):
         return float(v)
     except (TypeError, ValueError):
         raise ValueError("Widget %d: '%s' muss eine Zahl sein" % (wi + 1, name))
+
+
+def _scale(n, where):
+    """Umrechnungsfaktor "scale" prüfen, z.B. 0.001 für W -> kW oder -1 zum Umdrehen des Vorzeichens."""
+    if n.get("scale") is None:
+        return
+    try:
+        n["scale"] = float(n["scale"])
+    except (TypeError, ValueError):
+        raise ValueError("%s: 'scale' muss eine Zahl sein" % where)
+    if not math.isfinite(n["scale"]) or n["scale"] == 0:
+        raise ValueError("%s: 'scale' darf nicht 0 sein" % where)
 
 
 def publish_allowed(topic, allow):
@@ -212,6 +226,7 @@ def normalize(config, publish_allow=None, command_prefix="m3dash/stat/"):
             n["key"] = _reading_key(n, i) or n.get("topic") or ""
         if t in ("value", "text", "gauge", "bar") and not n["key"]:
             raise ValueError("Widget %d (%s): 'topic' (MQTT) bzw. 'device' und 'reading' (FHEM) fehlt" % (i + 1, t))
+        _scale(n, "Widget %d" % (i + 1))
         if t in ("gauge", "bar"):
             n["min"] = _num(n.get("min", 0), "min", i)
             n["max"] = _num(n.get("max", 100), "max", i)
@@ -462,6 +477,8 @@ def _extract(raw, path):
 
 def _fmt_num(v, decimals):
     s = ("%." + str(int(decimals)) + "f") % v
+    if s.startswith("-") and not s.strip("-0."):  # kein "-0,0" bei kleinen negativen Werten
+        s = s[1:]
     return s.replace(".", ",")  # deutsche Schreibweise
 
 
@@ -472,7 +489,13 @@ def raw_value(sources, w):
     if entry is None:
         return None, None
     payload, ts = entry
-    return _extract(payload, w.get("json_path")), time.time() - ts
+    val = _extract(payload, w.get("json_path"))
+    if w.get("scale") is not None and w["type"] in SCALABLE and val is not None and val not in (w.get("map") or {}):
+        try:
+            val = repr(float(val.replace(",", ".")) * w["scale"])
+        except ValueError:
+            pass  # kein Zahlenwert (z.B. "unavailable"): unverändert anzeigen
+    return val, time.time() - ts
 
 
 def state(sources, w, idx, dash_id, theme="light"):

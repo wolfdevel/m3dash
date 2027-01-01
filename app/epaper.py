@@ -131,6 +131,7 @@ def normalize(cfg, command_prefix="m3dash/stat/", publish_allow=None):
             n["unit"] = str(e.get("unit", ""))
             n["stale_after"] = _int(e, "stale_after", i, 0, 0, 10 ** 7)
             n["prefix"] = str(e.get("prefix", ""))
+        widgets._scale(n, _where(i))
         if t in TOUCH:
             _touch_element(n, e, i, command_prefix, publish_allow)
         if t in ("rect", "icon", "image", "bar", "chart", "button", "switch"):

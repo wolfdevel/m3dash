@@ -138,6 +138,14 @@ Speichern automatisch ein; Zeilenumbrüche bleiben, wie sie sind:
 ```
 
 Ein übriges Komma vor `]` oder `}` stört nicht (praktisch, wenn der letzte Eintrag auskommentiert ist).
+Umrechnen: `"scale"` multipliziert den Zahlenwert von `value`, `gauge` und `bar` (auch im E-Paper-Bild) vor der
+Anzeige, z.B. `0.001` für W → kW oder `-1`, um das Vorzeichen umzudrehen. `min`/`max`, `warn_above`/`warn_below` und
+`decimals` gelten für den umgerechneten Wert:
+
+```json
+{"type": "value", "label": "PV", "topic": "evcc/site/pvPower", "scale": 0.001, "unit": "kW", "decimals": 1}
+```
+
 Unter *MQTT-Topics* sieht man alle Topics mit ihrem letzten Wert, um Topics und `json_path` zu finden.
 
 Widget-Typen: `heading`, `value`, `text`, `gauge`, `bar`, `switch`, `button`, `chart`, `image`. Für E-Paper-Displays am
@@ -304,7 +312,7 @@ schwarzen Fläche):
 | Typ | Felder |
 |---|---|
 | `text` | `text`, `font_size`, `bold`, `font`, `align` (`left`/`center`/`right`, bezogen auf `x`) |
-| `value` | wie das Widget `value`: `source`, `topic` bzw. `device`+`reading`, `json_path`, `unit`, `decimals`, `map`, dazu `prefix` und die Schriftfelder von `text` |
+| `value` | wie das Widget `value`: `source`, `topic` bzw. `device`+`reading`, `json_path`, `scale`, `unit`, `decimals`, `map`, dazu `prefix` und die Schriftfelder von `text` |
 | `time` | `format` (strftime, Standard `%d.%m.%Y %H:%M`, Zeitzone aus `TZ`) und Schriftfelder |
 | `line` | `x1`, `y1`, `x2`, `y2`, `width` |
 | `rect` | `w`, `h`, `width` (Rahmenstärke), `fill: true` (gefüllt) |
